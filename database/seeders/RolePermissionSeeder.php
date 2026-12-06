@@ -1,0 +1,103 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+/**
+ * 19 peran default sesuai spesifikasi HMS. Izin bersifat granular agar
+ * otorisasi dapat dibatasi per fungsi, baik di antarmuka maupun di backend.
+ */
+class RolePermissionSeeder extends Seeder
+{
+    /** @var array<string, string> kode izin => deskripsi */
+    public const PERMISSIONS = [
+        'dashboard.view' => 'Melihat dashboard',
+        'reservations.view' => 'Melihat reservasi',
+        'reservations.manage' => 'Membuat dan mengubah reservasi',
+        'reservations.cancel' => 'Membatalkan reservasi',
+        'guests.view' => 'Melihat data tamu',
+        'guests.manage' => 'Mengelola data tamu',
+        'rooms.view' => 'Melihat kamar dan peta kamar',
+        'rooms.update_status' => 'Mengubah status kebersihan kamar',
+        'rooms.approve_ready' => 'Menyetujui kamar siap jual',
+        'rfid.view' => 'Melihat kartu RFID',
+        'rfid.issue' => 'Menerbitkan kartu RFID',
+        'rfid.revoke' => 'Mencabut kartu RFID',
+        'hardware.view' => 'Melihat perangkat keras',
+        'hardware.configure' => 'Mengonfigurasi perangkat keras',
+        'hardware.test' => 'Menguji koneksi perangkat',
+        'reports.view' => 'Melihat laporan',
+        'reports.export' => 'Ekspor laporan',
+        'audit.view' => 'Melihat jejak audit',
+        'users.manage' => 'Mengelola pengguna dan peran',
+    ];
+
+    /** @var array<string, list<string>> */
+    public const ROLES = [
+        'Super Administrator' => ['*'],
+        'General Manager' => ['*'],
+        'Hotel Manager' => [
+            'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
+            'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
+            'rfid.view', 'reports.view', 'reports.export', 'audit.view',
+        ],
+        'Front Office Manager' => [
+            'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
+            'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
+            'rfid.view', 'rfid.issue', 'rfid.revoke', 'reports.view',
+        ],
+        'Receptionist' => [
+            'dashboard.view', 'reservations.view', 'reservations.manage',
+            'guests.view', 'guests.manage', 'rooms.view', 'rfid.view', 'rfid.issue',
+        ],
+        'Reservation Officer' => [
+            'dashboard.view', 'reservations.view', 'reservations.manage',
+            'guests.view', 'guests.manage', 'rooms.view',
+        ],
+        'Housekeeping Manager' => [
+            'dashboard.view', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready', 'reports.view',
+        ],
+        'Housekeeping Staff' => ['rooms.view', 'rooms.update_status'],
+        'Restaurant Manager' => ['dashboard.view', 'reports.view'],
+        'Restaurant Cashier' => ['dashboard.view'],
+        'Kitchen Staff' => [],
+        'Purchasing Officer' => ['dashboard.view'],
+        'Storekeeper' => ['dashboard.view'],
+        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export'],
+        'Accountant' => ['reports.view'],
+        'Finance Staff' => ['reports.view'],
+        'Internal Auditor' => [
+            'dashboard.view', 'reports.view', 'reports.export', 'audit.view', 'rfid.view', 'hardware.view',
+        ],
+        'Hardware Administrator' => [
+            'dashboard.view', 'rfid.view', 'hardware.view', 'hardware.configure', 'hardware.test',
+        ],
+        'Security Manager' => [
+            'dashboard.view', 'rfid.view', 'rfid.revoke', 'hardware.view', 'audit.view',
+        ],
+    ];
+
+    public function run(): void
+    {
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach (self::PERMISSIONS as $name => $description) {
+            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+        }
+
+        $allPermissions = Permission::where('guard_name', 'web')->pluck('name')->all();
+
+        foreach (self::ROLES as $roleName => $permissions) {
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+
+            $granted = in_array('*', $permissions, true) ? $allPermissions : $permissions;
+            $role->syncPermissions($granted);
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+}

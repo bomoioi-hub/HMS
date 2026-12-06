@@ -1,0 +1,89 @@
+# DEVELOPMENT_PROGRESS.md — Hotel Management System (HMS)
+
+Dokumen ini mencatat kondisi nyata proyek: apa yang sudah dibangun dan diuji, apa yang belum, dan batas kemampuan integrasi perangkat keras. Setiap klaim di bawah dapat diverifikasi dengan menjalankan `php artisan test`.
+
+## 1. Versi Teknologi yang Diverifikasi
+
+| Komponen | Versi terpasang |
+|---|---|
+| PHP | 8.3.6 (NTS), ekstensi pdo_pgsql, pgsql, intl, gd, zip, mbstring |
+| Composer | 2.8.12 |
+| Laravel Framework | 13.45.0 |
+| PostgreSQL | 16.15 (dengan ekstensi `btree_gist`) |
+| Node.js / npm | 22.23.5 / 10.9.9 |
+| Laravel Breeze | 2.x (stack Blade, Tailwind) |
+| spatie/laravel-permission | 8.x (RBAC) |
+
+Catatan: `CLAUDE.md` bawaan repositori menyarankan instalasi Laravel Boost. Saran itu tidak dijalankan karena bukan bagian dari spesifikasi HMS. Keputusan ini dapat ditinjau kembali.
+
+## 2. Status Modul Menurut Fase
+
+**Fase 1 — Fondasi (selesai dan diuji).** Autentikasi dengan Breeze. Pendaftaran publik dinonaktifkan, sehingga akun hanya dibuat oleh administrator. Akun yang dinonaktifkan langsung diusir dari sesi oleh middleware `EnsureUserIsActive`. RBAC memakai 19 peran default dan 19 izin granular, dengan otorisasi di backend melalui middleware `permission`. Desain menggunakan warna navy `#14304F` dengan abu-abu netral, dan seluruh antarmuka berbahasa Indonesia. Zona waktu `Asia/Jakarta`, mata uang Rupiah, dan format tanggal DD-MM-YYYY sudah dikonfigurasi.
+
+**Fase 2 — Tamu, kamar, reservasi, Front Office (sebagian selesai).** Tipe kamar, 30 kamar contoh, tamu dengan nomor identitas terenkripsi, reservasi, dan pemilihan kamar otomatis sudah berjalan. Pencegahan double booking dilakukan di PostgreSQL melalui exclusion constraint berbasis `daterange` dengan rentang `[)`, sehingga tamu keluar dan tamu masuk pada tanggal yang sama tidak dianggap bentrok. Halaman ketersediaan per tipe kamar sudah ada. Belum ada kalender reservasi grafis, tampilan grup, no-show, dan pengelolaan deposit dengan jurnal.
+
+**Fase 3 — Check-in, check-out, folio (belum dibangun).** Ini adalah celah terbesar. Check-in belum mengubah status kamar menjadi Terisi, sehingga tamu yang sudah berstatus `checked_in` tetap berada di kamar yang berstatus Kosong Bersih. Folio, pembayaran, dan pengembalian dana belum ada. Dengan demikian, angka pendapatan di dasbor dihitung dari tarif reservasi dan diberi label jelas, bukan dari transaksi pembayaran.
+
+**Fase 4 — Housekeeping (sebagian selesai).** Mesin transisi status sudah berjalan dan diuji. Alurnya Vacant Dirty ke Cleaning in Progress, lalu ke Inspected/Ready, lalu ke Vacant Clean. Transisi yang melompati alur ditolak. Persetujuan kamar siap jual hanya boleh dilakukan oleh peran dengan izin `rooms.approve_ready`. Foto, daftar tugas per karyawan, lost and found, linen, dan inspeksi berfoto belum dibangun.
+
+**Fase 5 — Restoran POS (belum dibangun).**
+
+**Fase 6 — Back Office, pembelian, inventaris (belum dibangun).**
+
+**Fase 7 — Akuntansi, pajak, dan revenue management (belum dibangun).** Tarif pajak sengaja tidak ditulis di kode. Konfigurasinya akan disimpan sebagai data pada fase ini.
+
+**Fase 8 — RFID dan integrasi perangkat keras (lapisan simulasi selesai dan diuji).** Kontrak antarmuka `DeviceInterface`, `RfidEncoderInterface`, dan `RfidLockInterface` sudah ada. `SimulationAdapter` mengimplementasikan ketiganya tanpa menyentuh perangkat fisik dan menandai setiap hasil dengan `[SIMULASI]`. `PendingVendorAdapter` menjadi placeholder untuk vendor yang SDK-nya belum tersedia dan menolak setiap perintah dengan pesan jelas. `HardwareManager` menjaga satu aturan keselamatan: adapter simulasi tidak boleh dipakai pada perangkat berstatus live, dan sebaliknya. Penerbitan kartu berjalan dalam tiga tahap. Kartu hanya dicatat aktif setelah encoder mengonfirmasi keberhasilan. Kunci idempotensi mencegah pengodean ganda. Referensi kartu disimpan terenkripsi dengan APP_KEY, sedangkan hash-nya dipakai untuk pencarian. Pencabutan tanpa dukungan jarak jauh menghasilkan status Menunggu Verifikasi dan tidak pernah langsung dianggap dicabut.
+
+Yang belum ada untuk Fase 8: local device bridge (Windows service dan komunikasi TCP/USB/serial), adapter vendor nyata, log akses kunci dari perangkat, pemantauan baterai dan kesehatan perangkat, serta dasbor RFID yang lengkap.
+
+**Fase 9 — Integrasi perangkat lain (belum dibangun).** Printer, EDC, QRIS, smart room, dan CCTV belum diimplementasikan.
+
+**Fase 10 — Pengujian integrasi, keamanan, dan performa (sebagian).** Lihat bagian 4.
+
+**Fase 11 — Dokumentasi PDF, GitHub release, dan panduan deployment (sebagian).** Lihat bagian 5.
+
+## 3. Keputusan Teknis Penting
+
+Pencegahan double booking diletakkan di database dan bukan hanya di aplikasi. Layanan mengunci baris kamar dengan `lockForUpdate` agar pemesanan bersamaan untuk kamar yang sama berjalan berurutan. Namun lapisan terakhir tetap constraint PostgreSQL. Pengujian `test_database_menolak_reservasi_bentrok_walaupun_lapisan_aplikasi_dilewati` memastikan constraint itu benar-benar bekerja ketika data dimasukkan langsung tanpa layanan.
+
+Tabel `reservations`, `rooms`, `rfid_cards`, dan `hardware_commands` memakai `CHECK` constraint untuk membatasi nilai status. Ini mencegah nilai tak valid masuk walaupun ada bug di aplikasi.
+
+Kolom `hardware_devices.connection_config` dan `guests.id_number` memakai cast `encrypted`. Kunci enkripsinya berasal dari APP_KEY, sehingga kunci itu harus disimpan di luar repositori dan dikelola sebagai rahasia deployment.
+
+Audit log dibersihkan dari kunci sensitif sebelum disimpan. Daftar kunci terlarang ada di `AuditLogger::FORBIDDEN_KEYS`.
+
+Kartu dan perangkat simulasi selalu memiliki kolom `is_simulation` atau `mode`, sehingga laporan dan antarmuka tidak akan pernah menampilkan operasi simulasi sebagai operasi fisik.
+
+## 4. Hasil Pengujian
+
+Perintah `php artisan test` menjalankan 54 pengujian dengan keberhasilan penuh. Pengujian mencakup pencegahan double booking di layanan dan di database, reservasi check-out pada hari yang sama, pemilihan kamar otomatis, kamar Out of Order yang ditolak, pembatalan reservasi yang sudah check-in, alur kebersihan dan persetujuan supervisor, izin per peran, penerbitan kartu simulasi, kegagalan encoding yang tidak membuat kartu, idempotensi, pencabutan kartu, pencabutan tanpa perangkat, pemisahan mode simulasi dan live, serta render seluruh halaman utama dengan data nyata.
+
+Pengujian yang belum ada: pengujian otomatis end-to-end dengan Playwright, uji beban, tinjauan keamanan formal, dan pengujian dengan perangkat fisik (tidak mungkin dilakukan dalam sesi ini).
+
+## 5. Dokumentasi dan Tangkapan Layar
+
+Tangkapan layar berikut diambil dari aplikasi yang sedang berjalan menggunakan Google Chrome, bukan mockup. Berkasnya berada di `documentation/screenshots/`: halaman login, dasbor, reservasi, kalender ketersediaan, tamu, peta kamar, kartu RFID, penerbitan kartu, dan perangkat keras. Tangkapan layar belum mencakup permintaan pencabutan kartu, log perangkat yang lengkap, dan layar izin pengguna.
+
+Delapan dokumen PDF yang diminta spesifikasi (teknis, manual pengguna, SOP, basis data, laporan pengujian, panduan integrasi perangkat keras, panduan RFID, dan presentasi) belum dibuat. Proses pembuatannya bergantung pada modul yang masih tertunda.
+
+## 6. Batas Integrasi Perangkat Keras
+
+Berdasarkan spesifikasi, status integrasi harus dibedakan dengan tegas. Saat ini **fungsi perangkat lunak** untuk penerbitan, pencabutan, dan pencatatan kartu berjalan dan diuji dalam mode simulasi. **Integrasi siap** berarti kontrak dan adapter sudah ada, tetapi belum ada adapter vendor nyata. **Integrasi perangkat nyata yang sudah diuji** belum tercapai: belum ada kunci pintu, encoder, atau SDK vendor yang diuji. Tidak ada bagian sistem yang boleh diklaim sebagai integrasi fisik yang berfungsi sebelum diuji dengan perangkat sungguhan.
+
+## 7. Masalah Terbuka dan Risiko
+
+Check-in belum menyinkronkan status kamar, sehingga dasbor dapat menampilkan jumlah kamar Terisi yang lebih kecil daripada jumlah tamu in-house. Ini harus diselesaikan pada Fase 3.
+
+Jika proses berhenti setelah encoder mengonfirmasi penulisan tetapi sebelum database diperbarui, penerbitan akan tertinggal dengan status pending. Sistem tidak menerbitkan ulang otomatis. Staf harus memverifikasi kartu fisik. Rekonsiliasi otomatis belum dibuat.
+
+Rute `/perangkat/{device}/uji` belum membatasi frekuensi permintaan (rate limiting). Rate limiting untuk seluruh rute sensitif masih harus ditambahkan.
+
+Akun demo dibuat oleh `HotelDemoSeeder` dengan kata sandi dari `HMS_SEED_PASSWORD`. Seeder ini hanya untuk pengembangan dan tidak boleh dijalankan di produksi.
+
+## 8. Langkah Berikutnya (Prioritas)
+
+Prioritas pertama adalah Fase 3: check-in yang mengubah status kamar menjadi Terisi dan terhubung dengan penerbitan kartu, check-out yang mencabut kartu, folio dengan posting biaya, serta pembayaran. Prioritas kedua adalah Fase 4 untuk foto dan tugas housekeeping. Setelah itu, Fase 7 untuk akuntansi berpasangan ganda (double-entry), karena angka keuangan belum punya dasar transaksi. Local device bridge dan adapter vendor baru dikerjakan setelah SDK vendor tersedia. Dokumentasi PDF dan rilis GitHub dikerjakan setelah modul inti stabil.
+
+## 9. Repositori
+
+Repositori Git lokal sudah diinisialisasi dan memiliki cabang `main` dan `develop`. Repositori jarak jauh di GitHub belum dibuat, karena memerlukan nama repositori dan izin dari pemilik akun.
