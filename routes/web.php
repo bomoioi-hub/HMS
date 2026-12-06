@@ -5,6 +5,8 @@ use App\Http\Controllers\Hms\FolioController;
 use App\Http\Controllers\Hms\FrontOfficeController;
 use App\Http\Controllers\Hms\GuestController;
 use App\Http\Controllers\Hms\HardwareController;
+use App\Http\Controllers\Hms\HousekeepingController;
+use App\Http\Controllers\Hms\HousekeepingIssueController;
 use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
@@ -24,6 +26,29 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:rooms.view')->name('rooms.index');
     Route::patch('/kamar/{room}/status', [RoomController::class, 'updateStatus'])
         ->middleware('permission:rooms.update_status')->name('rooms.status');
+
+    Route::get('/housekeeping', [HousekeepingController::class, 'index'])
+        ->middleware('permission:rooms.view')->name('housekeeping.index');
+    Route::post('/housekeeping/tugas', [HousekeepingController::class, 'assign'])
+        ->middleware('permission:housekeeping.assign')->name('housekeeping.assign');
+    Route::post('/housekeeping/tugas/{task}/mulai', [HousekeepingController::class, 'start'])
+        ->middleware('permission:rooms.update_status')->name('housekeeping.start');
+    Route::post('/housekeeping/tugas/{task}/selesai', [HousekeepingController::class, 'finish'])
+        ->middleware('permission:rooms.update_status')->name('housekeeping.finish');
+    Route::get('/housekeeping/tugas/{task}/inspeksi', [HousekeepingController::class, 'inspectForm'])
+        ->middleware('permission:housekeeping.inspect')->name('housekeeping.inspect');
+    Route::post('/housekeeping/tugas/{task}/inspeksi', [HousekeepingController::class, 'inspect'])
+        ->middleware('permission:housekeeping.inspect')->name('housekeeping.inspect.store');
+    Route::post('/housekeeping/masalah', [HousekeepingIssueController::class, 'storeIssue'])
+        ->middleware('permission:rooms.update_status')->name('housekeeping.issues.store');
+    Route::post('/housekeeping/masalah/{issue}/tutup', [HousekeepingIssueController::class, 'resolveIssue'])
+        ->middleware('permission:housekeeping.assign')->name('housekeeping.issues.resolve');
+    Route::post('/housekeeping/barang-temuan', [HousekeepingIssueController::class, 'storeLostItem'])
+        ->middleware('permission:rooms.update_status')->name('housekeeping.lost.store');
+    Route::post('/housekeeping/barang-temuan/{item}/serahkan', [HousekeepingIssueController::class, 'releaseLostItem'])
+        ->middleware('permission:housekeeping.assign')->name('housekeeping.lost.release');
+    Route::get('/housekeeping/foto/{photo}', [HousekeepingController::class, 'photo'])
+        ->middleware('permission:rooms.view')->name('housekeeping.photo');
 
     Route::get('/tamu', [GuestController::class, 'index'])
         ->middleware('permission:guests.view')->name('guests.index');

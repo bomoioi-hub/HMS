@@ -24,6 +24,8 @@ class RolePermissionSeeder extends Seeder
         'rooms.view' => 'Melihat kamar dan peta kamar',
         'rooms.update_status' => 'Mengubah status kebersihan kamar',
         'rooms.approve_ready' => 'Menyetujui kamar siap jual',
+        'housekeeping.assign' => 'Menugaskan tugas housekeeping',
+        'housekeeping.inspect' => 'Melakukan inspeksi kamar dan mengunggah foto',
         'frontoffice.checkin' => 'Melakukan check-in tamu',
         'frontoffice.checkout' => 'Melakukan check-out tamu',
         'folio.view' => 'Melihat folio tamu',
@@ -47,6 +49,7 @@ class RolePermissionSeeder extends Seeder
         'Hotel Manager' => [
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
+            'housekeeping.assign', 'housekeeping.inspect',
             'frontoffice.checkin', 'frontoffice.checkout', 'folio.view', 'folio.post',
             'rfid.view', 'reports.view', 'reports.export', 'audit.view',
         ],
@@ -67,6 +70,7 @@ class RolePermissionSeeder extends Seeder
         ],
         'Housekeeping Manager' => [
             'dashboard.view', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready', 'reports.view',
+            'housekeeping.assign', 'housekeeping.inspect',
         ],
         'Housekeeping Staff' => ['rooms.view', 'rooms.update_status'],
         'Restaurant Manager' => ['dashboard.view', 'reports.view'],
