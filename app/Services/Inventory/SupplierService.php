@@ -55,6 +55,34 @@ class SupplierService
         return Money::toCents($purchases) - Money::toCents($paid);
     }
 
+    /**
+     * Utang seluruh pemasok dalam sen, dihitung dengan dua query berkelompok agar halaman daftar tidak melakukan query per pemasok.
+     *
+     * @return array<int, int> utang dalam sen, dikunci dengan id pemasok
+     */
+    public function outstandingCentsByIds(): array
+    {
+        $purchases = StockMovement::query()
+            ->where('type', StockMovement::RECEIPT)
+            ->whereNull('payment_method')
+            ->whereNotNull('supplier_id')
+            ->groupBy('supplier_id')
+            ->selectRaw('supplier_id, COALESCE(SUM(amount), 0) AS total')
+            ->pluck('total', 'supplier_id');
+
+        $paid = SupplierPayment::query()
+            ->groupBy('supplier_id')
+            ->selectRaw('supplier_id, COALESCE(SUM(amount), 0) AS total')
+            ->pluck('total', 'supplier_id');
+
+        $result = [];
+        foreach ($purchases->keys()->merge($paid->keys())->unique() as $supplierId) {
+            $result[$supplierId] = Money::toCents($purchases->get($supplierId, 0)) - Money::toCents($paid->get($supplierId, 0));
+        }
+
+        return $result;
+    }
+
     public function outstanding(Supplier $supplier): string
     {
         return Money::fromCents($this->outstandingCents($supplier));

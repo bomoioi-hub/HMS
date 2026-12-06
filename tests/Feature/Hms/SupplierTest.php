@@ -149,4 +149,32 @@ class SupplierTest extends TestCase
         $this->assertSame('15000.00', $this->suppliers->outstanding($this->supplier));
         $this->assertSame(1, SupplierPayment::where('supplier_id', $this->supplier->id)->count());
     }
+
+    public function test_utang_seluruh_pemasok_sama_dengan_hitungan_per_pemasok(): void
+    {
+        $second = $this->suppliers->create('PMS-002', 'CV Baru Makmur', $this->storekeeper);
+        $idle = $this->suppliers->create('PMS-003', 'CV Tanpa Transaksi', $this->storekeeper);
+
+        $this->inventory->receive($this->item, '10', '150000', null, $this->storekeeper, null, $this->supplier);
+        $this->inventory->receive($this->item, '5', '90000', null, $this->storekeeper, null, $second);
+        $this->suppliers->pay($this->supplier, '50000', 'transfer', $this->accountant);
+
+        $byIds = $this->suppliers->outstandingCentsByIds();
+
+        $this->assertSame($this->suppliers->outstandingCents($this->supplier), $byIds[$this->supplier->id]);
+        $this->assertSame($this->suppliers->outstandingCents($second), $byIds[$second->id]);
+        $this->assertSame(10000000, $byIds[$this->supplier->id]);
+        $this->assertSame(9000000, $byIds[$second->id]);
+        $this->assertArrayNotHasKey($idle->id, $byIds);
+    }
+
+    public function test_halaman_pemasok_menampilkan_utang_yang_benar(): void
+    {
+        $this->inventory->receive($this->item, '10', '150000', null, $this->storekeeper, null, $this->supplier);
+
+        $this->actingAs($this->accountant)
+            ->get(route('suppliers.index'))
+            ->assertOk()
+            ->assertSee('150.000,00');
+    }
 }
