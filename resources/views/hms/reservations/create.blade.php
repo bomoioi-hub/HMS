@@ -84,7 +84,7 @@
             </select>
         </label>
         <label class="block">
-            <span class="text-sm font-medium text-slate-700">Tarif per malam (Rp) <span class="text-xs text-slate-500">(kosong = tarif dasar tipe)</span></span>
+            <span class="text-sm font-medium text-slate-700">Tarif per malam (Rp) <span class="text-xs text-slate-500">(kosong = tarif dari kalender tarif; mengubah tarif hanya oleh Hotel Manager)</span></span>
             <input type="number" step="1000" min="0" name="rate_per_night" value="{{ old('rate_per_night') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
         </label>
         <label class="block">

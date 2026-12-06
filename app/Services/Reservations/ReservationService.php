@@ -19,8 +19,8 @@ class ReservationService
     public function __construct(
         private readonly AvailabilityService $availability,
         private readonly AuditLogger $audit,
-    ) {
-    }
+        private readonly SeasonalRateService $seasonalRates,
+    ) {}
 
     /**
      * Membuat reservasi. Jika room_id tidak diisi, sistem memilih kamar kosong
@@ -45,6 +45,7 @@ class ReservationService
 
         return DB::transaction(function () use ($data, $actor, $checkIn, $checkOut) {
             $room = $this->resolveRoom($data, $checkIn, $checkOut);
+            $ratePerNight = $this->resolveRatePerNight($data, $room, $checkIn, $checkOut, $actor);
 
             try {
                 $reservation = Reservation::create([
@@ -58,7 +59,7 @@ class ReservationService
                     'children' => $data['children'] ?? 0,
                     'status' => Reservation::CONFIRMED,
                     'source' => $data['source'] ?? 'direct',
-                    'rate_per_night' => $data['rate_per_night'] ?? $room->roomType->base_rate,
+                    'rate_per_night' => $ratePerNight,
                     'deposit_amount' => $data['deposit_amount'] ?? 0,
                     'group_code' => $data['group_code'] ?? null,
                     'notes' => $data['notes'] ?? null,
@@ -82,6 +83,40 @@ class ReservationService
 
             return $reservation;
         });
+    }
+
+    /**
+     * Tarif dari kalender musiman dipakai bila tersedia. Tarif yang diketik petugas hanya
+     * diterima jika sama dengan kalender, atau jika pengguna memiliki izin rates.manage.
+     * Menginap yang melewati lebih dari satu tarif harus dipisah atau diberi tarif manual oleh Hotel Manager.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveRatePerNight(array $data, Room $room, Carbon $checkIn, Carbon $checkOut, User $actor): string
+    {
+        $nightlyRates = $this->seasonalRates->nightlyRates($room->roomType, $checkIn, $checkOut);
+        $calendarRate = $this->seasonalRates->uniformRate($nightlyRates);
+        $requestedRate = isset($data['rate_per_night'])
+            ? number_format((float) $data['rate_per_night'], 2, '.', '')
+            : null;
+
+        if ($requestedRate !== null && $requestedRate !== $calendarRate) {
+            if (! $actor->can('rates.manage')) {
+                throw new BusinessRuleException(
+                    'Tarif kamar hanya dapat diubah oleh Hotel Manager. Kosongkan kolom tarif agar memakai kalender tarif.'
+                );
+            }
+
+            return $requestedRate;
+        }
+
+        if ($calendarRate === null) {
+            throw new BusinessRuleException(
+                'Tarif menginap berbeda antar malam karena melewati periode musiman. Pisahkan reservasi per periode, atau minta Hotel Manager menetapkan tarif manual.'
+            );
+        }
+
+        return $calendarRate;
     }
 
     /**
