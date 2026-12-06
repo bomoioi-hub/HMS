@@ -24,6 +24,9 @@ class Account extends Model
 
     public const PBJT_PAYABLE = '2101';
 
+    /** Kewajiban kepada tamu atas deposit yang belum diterapkan ke tagihan atau dikembalikan. */
+    public const DEPOSIT_LIABILITY = '2201';
+
     public const ROOM_REVENUE = '4101';
 
     public const FOOD_BEVERAGE_REVENUE = '4102';

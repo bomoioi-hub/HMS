@@ -12,7 +12,7 @@ class FolioEntry extends Model
     use HasFactory;
 
     /** Jenis yang menambah tagihan tamu. */
-    public const DEBIT_TYPES = ['charge', 'refund'];
+    public const DEBIT_TYPES = ['charge', 'refund', 'deposit_refund'];
 
     /** Jenis yang mengurangi tagihan tamu. */
     public const CREDIT_TYPES = ['payment', 'deposit', 'credit_note'];
@@ -23,7 +23,8 @@ class FolioEntry extends Model
         'credit_note' => 'charge',
         'payment' => 'refund',
         'refund' => 'payment',
-        'deposit' => 'refund',
+        'deposit' => 'deposit_refund',
+        'deposit_refund' => 'deposit',
     ];
 
     public const TYPE_LABELS = [
@@ -31,6 +32,7 @@ class FolioEntry extends Model
         'payment' => 'Pembayaran',
         'deposit' => 'Deposit',
         'refund' => 'Pengembalian dana',
+        'deposit_refund' => 'Pengembalian deposit',
         'credit_note' => 'Nota kredit',
     ];
 

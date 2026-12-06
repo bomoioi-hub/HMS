@@ -26,6 +26,10 @@ class JournalEntry extends Model
 
     public const SOURCE_SUPPLIER_PAYMENT = 'supplier_payment';
 
+    public const SOURCE_DEPOSIT_SETTLEMENT = 'deposit_settlement';
+
+    public const SOURCE_DEPOSIT_RECLASS = 'deposit_reclass';
+
     protected $fillable = [
         'entry_date',
         'description',

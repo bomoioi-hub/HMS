@@ -13,6 +13,7 @@ class Folio extends Model
     use HasFactory;
 
     public const OPEN = 'open';
+
     public const CLOSED = 'closed';
 
     protected $fillable = ['reservation_id', 'status', 'closed_at'];
@@ -40,7 +41,7 @@ class Folio extends Model
     {
         $value = DB::table('folio_entries')
             ->where('folio_id', $this->id)
-            ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('charge', 'refund') THEN amount ELSE -amount END), 0) AS balance")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('charge', 'refund', 'deposit_refund') THEN amount ELSE -amount END), 0) AS balance")
             ->value('balance');
 
         return number_format((float) $value, 2, '.', '');

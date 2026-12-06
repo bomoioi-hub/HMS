@@ -14,8 +14,8 @@ use App\Models\User;
  * Memetakan transaksi operasional (entri folio dan pembayaran restoran) ke jurnal.
  * Pemetaan ini adalah satu-satunya tempat yang menentukan akun untuk setiap jenis transaksi.
  *
- * Catatan pemetaan: entri deposit dan pembayaran sama-sama mengurangi piutang tamu, sesuai
- * perhitungan saldo folio. Pajak PBJT dicatat sebagai utang kepada daerah sampai disetor.
+ * Catatan pemetaan: deposit dicatat sebagai kewajiban kepada tamu (2201), bukan pengurang piutang.
+ * Deposit diterapkan ke piutang saat check-out, dan sisanya dikembalikan lewat pengembalian deposit. Pajak PBJT dicatat sebagai utang kepada daerah sampai disetor.
  */
 class SalesPostingService
 {
@@ -39,7 +39,9 @@ class SalesPostingService
         $lines = match ($entry->type) {
             'charge' => $this->pair(Account::GUEST_RECEIVABLE, $this->revenueCode($entry->category), $amount),
             'credit_note' => $this->pair($this->revenueCode($entry->category), Account::GUEST_RECEIVABLE, $amount),
-            'payment', 'deposit' => $this->pair($this->cashCode($entry->payment_method), Account::GUEST_RECEIVABLE, $amount),
+            'payment' => $this->pair($this->cashCode($entry->payment_method), Account::GUEST_RECEIVABLE, $amount),
+            'deposit' => $this->pair($this->cashCode($entry->payment_method), Account::DEPOSIT_LIABILITY, $amount),
+            'deposit_refund' => $this->pair(Account::DEPOSIT_LIABILITY, $this->cashCode($entry->payment_method), $amount),
             'refund' => $this->pair(Account::GUEST_RECEIVABLE, $this->cashCode($entry->payment_method), $amount),
             default => throw new BusinessRuleException('Jenis entri folio '.$entry->type.' tidak dapat dijurnal.'),
         };
