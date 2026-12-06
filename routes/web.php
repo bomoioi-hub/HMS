@@ -12,6 +12,7 @@ use App\Http\Controllers\Hms\InventoryController;
 use App\Http\Controllers\Hms\PurchaseOrderController;
 use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RestaurantController;
+use App\Http\Controllers\Hms\RevenueReportController;
 use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
 use App\Http\Controllers\Hms\SeasonalRateController;
@@ -176,6 +177,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:rates.manage')->name('rates.index');
     Route::post('/kalender-tarif', [SeasonalRateController::class, 'store'])
         ->middleware('permission:rates.manage')->name('rates.store');
+    Route::get('/laporan-revenue', [RevenueReportController::class, 'index'])
+        ->middleware('permission:reports.view')->name('revenue.index');
+
     Route::put('/kalender-tarif/{period}', [SeasonalRateController::class, 'update'])
         ->middleware('permission:rates.manage')->name('rates.update');
     Route::delete('/kalender-tarif/{period}', [SeasonalRateController::class, 'destroy'])
