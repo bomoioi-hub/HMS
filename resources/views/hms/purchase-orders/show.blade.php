@@ -5,16 +5,39 @@
 
 @section('content')
     <section class="rounded-2xl bg-white border border-slate-200 p-5">
-        <div class="flex items-center justify-between mb-3">
-            <p class="text-sm text-slate-600">Status: <span class="font-semibold">{{ ucfirst($order->status) }}</span></p>
-            @can('inventory.manage')
-                @if ($order->status === \App\Models\PurchaseOrder::OPEN)
-                    <form method="POST" action="{{ route('purchase-orders.cancel', $order) }}">
-                        @csrf
-                        <button class="rounded-lg border border-red-300 text-red-700 px-3 py-1 text-sm">Batalkan pesanan</button>
-                    </form>
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+            <div class="text-sm text-slate-600">
+                <p>Status: <span class="font-semibold">{{ $order->statusLabel() }}</span></p>
+                @if ($order->approved_at)
+                    <p>Diputuskan {{ $order->approved_at->timezone('Asia/Jakarta')->format('d-m-Y H:i') }} oleh {{ $order->approver?->name ?? 'Sistem' }}</p>
                 @endif
-            @endcan
+                @if ($order->decision_note)
+                    <p>Catatan keputusan: {{ $order->decision_note }}</p>
+                @endif
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @can('purchasing.approve')
+                    @if ($order->status === \App\Models\PurchaseOrder::PENDING_APPROVAL)
+                        <form method="POST" action="{{ route('purchase-orders.approve', $order) }}">
+                            @csrf
+                            <button class="rounded-lg bg-emerald-700 text-white px-3 py-1 text-sm">Setujui</button>
+                        </form>
+                        <form method="POST" action="{{ route('purchase-orders.reject', $order) }}" class="flex gap-2">
+                            @csrf
+                            <input name="decision_note" maxlength="255" required placeholder="Alasan penolakan" class="rounded-lg border-slate-300 text-sm">
+                            <button class="rounded-lg border border-red-300 text-red-700 px-3 py-1 text-sm">Tolak</button>
+                        </form>
+                    @endif
+                @endcan
+                @can('inventory.manage')
+                    @if (in_array($order->status, [\App\Models\PurchaseOrder::PENDING_APPROVAL, \App\Models\PurchaseOrder::OPEN], true))
+                        <form method="POST" action="{{ route('purchase-orders.cancel', $order) }}">
+                            @csrf
+                            <button class="rounded-lg border border-red-300 text-red-700 px-3 py-1 text-sm">Batalkan pesanan</button>
+                        </form>
+                    @endif
+                @endcan
+            </div>
         </div>
 
         <table class="w-full text-sm">

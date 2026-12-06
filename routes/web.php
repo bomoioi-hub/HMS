@@ -139,6 +139,10 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             ->middleware('permission:inventory.manage')->name('receive');
         Route::post('/{order}/batal', [PurchaseOrderController::class, 'cancel'])
             ->middleware('permission:inventory.manage')->name('cancel');
+        Route::post('/{order}/setujui', [PurchaseOrderController::class, 'approve'])
+            ->middleware('permission:purchasing.approve')->name('approve');
+        Route::post('/{order}/tolak', [PurchaseOrderController::class, 'reject'])
+            ->middleware('permission:purchasing.approve')->name('reject');
     });
 
     Route::prefix('pemasok')->name('suppliers.')->middleware('permission:inventory.view')->group(function () {

@@ -88,6 +88,32 @@ class PurchaseOrderController extends Controller
         return back()->with('success', 'Penerimaan dicatat sebagai utang kepada pemasok dan dijurnal.');
     }
 
+    public function approve(Request $request, PurchaseOrder $order, PurchaseOrderService $orders): RedirectResponse
+    {
+        try {
+            $orders->approve($order, $request->user());
+        } catch (BusinessRuleException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Pesanan disetujui dan dapat diterima sesuai jumlah pesanan.');
+    }
+
+    public function reject(Request $request, PurchaseOrder $order, PurchaseOrderService $orders): RedirectResponse
+    {
+        $validated = $request->validate([
+            'decision_note' => ['required', 'string', 'max:255'],
+        ]);
+
+        try {
+            $orders->reject($order, $request->user(), $validated['decision_note']);
+        } catch (BusinessRuleException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Pesanan ditolak.');
+    }
+
     public function cancel(Request $request, PurchaseOrder $order, PurchaseOrderService $orders): RedirectResponse
     {
         try {

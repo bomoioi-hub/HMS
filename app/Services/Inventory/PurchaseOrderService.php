@@ -45,7 +45,7 @@ class PurchaseOrderService
             $order = PurchaseOrder::create([
                 'number' => 'PO-'.now('Asia/Jakarta')->format('Ymd').'-'.Str::upper(Str::random(5)),
                 'supplier_id' => $supplier->id,
-                'status' => PurchaseOrder::OPEN,
+                'status' => PurchaseOrder::PENDING_APPROVAL,
                 'note' => $this->cleanNote($note),
                 'created_by' => $actor->id,
             ]);
@@ -80,7 +80,7 @@ class PurchaseOrderService
             $lockedLine = PurchaseOrderLine::whereKey($line->id)->lockForUpdate()->firstOrFail();
 
             if ($order->status !== PurchaseOrder::OPEN) {
-                throw new BusinessRuleException('Hanya pesanan yang masih terbuka dapat diterima.');
+                throw new BusinessRuleException('Hanya pesanan yang sudah disetujui dan masih terbuka yang dapat diterima.');
             }
 
             $quantityMilli = Money::toMilli($quantity);
@@ -115,16 +115,61 @@ class PurchaseOrderService
         });
     }
 
-    /** Pesanan hanya dapat dibatalkan sebelum ada barang yang diterima. */
+    /**
+     * Pemberi persetujuan tidak boleh menyetujui pesanannya sendiri, meskipun memiliki izin purchasing.approve.
+     */
+    public function approve(PurchaseOrder $order, User $approver): PurchaseOrder
+    {
+        $this->assertCanApprove($approver);
+
+        return DB::transaction(function () use ($order, $approver) {
+            $locked = $this->lockOrder($order);
+            $this->assertPendingDecision($locked, $approver);
+
+            $locked->update([
+                'status' => PurchaseOrder::OPEN,
+                'approved_by' => $approver->id,
+                'approved_at' => now(),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    public function reject(PurchaseOrder $order, User $approver, string $reason): PurchaseOrder
+    {
+        $this->assertCanApprove($approver);
+
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new BusinessRuleException('Alasan penolakan pesanan wajib diisi.');
+        }
+
+        return DB::transaction(function () use ($order, $approver, $reason) {
+            $locked = $this->lockOrder($order);
+            $this->assertPendingDecision($locked, $approver);
+
+            $locked->update([
+                'status' => PurchaseOrder::REJECTED,
+                'approved_by' => $approver->id,
+                'approved_at' => now(),
+                'decision_note' => mb_substr($reason, 0, 255),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /** Pesanan dapat dibatalkan selama belum diterima, baik saat menunggu persetujuan maupun saat sudah terbuka. */
     public function cancel(PurchaseOrder $order, User $actor): PurchaseOrder
     {
         $this->assertCanManage($actor);
 
         return DB::transaction(function () use ($order) {
-            $locked = PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $locked = $this->lockOrder($order);
 
-            if ($locked->status !== PurchaseOrder::OPEN) {
-                throw new BusinessRuleException('Hanya pesanan yang masih terbuka dapat dibatalkan.');
+            if (! in_array($locked->status, [PurchaseOrder::PENDING_APPROVAL, PurchaseOrder::OPEN], true)) {
+                throw new BusinessRuleException('Hanya pesanan yang menunggu persetujuan atau masih terbuka yang dapat dibatalkan.');
             }
 
             $hasReceipt = $locked->lines()->get()->contains(
@@ -138,6 +183,29 @@ class PurchaseOrderService
 
             return $locked;
         });
+    }
+
+    private function lockOrder(PurchaseOrder $order): PurchaseOrder
+    {
+        return PurchaseOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+    }
+
+    private function assertPendingDecision(PurchaseOrder $order, User $approver): void
+    {
+        if ($order->status !== PurchaseOrder::PENDING_APPROVAL) {
+            throw new BusinessRuleException('Hanya pesanan yang menunggu persetujuan yang dapat diputuskan.');
+        }
+
+        if ($order->created_by === $approver->id) {
+            throw new BusinessRuleException('Pesanan tidak dapat disetujui atau ditolak oleh pembuatnya sendiri.');
+        }
+    }
+
+    private function assertCanApprove(User $actor): void
+    {
+        if (! $actor->can('purchasing.approve')) {
+            throw new BusinessRuleException('Anda tidak berwenang menyetujui pesanan pembelian.');
+        }
     }
 
     private function isFullyReceived(PurchaseOrder $order): bool

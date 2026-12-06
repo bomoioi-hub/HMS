@@ -27,6 +27,8 @@ class PurchaseOrderTest extends TestCase
 
     private $storekeeper;
 
+    private $manager;
+
     private $receptionist;
 
     protected function setUp(): void
@@ -37,6 +39,7 @@ class PurchaseOrderTest extends TestCase
         $this->orders = app(PurchaseOrderService::class);
         $this->inventory = app(InventoryService::class);
         $this->storekeeper = $this->makeUserWithRole('Storekeeper');
+        $this->manager = $this->makeUserWithRole('Accounting Manager');
         $this->receptionist = $this->makeUserWithRole('Receptionist');
     }
 
@@ -50,7 +53,8 @@ class PurchaseOrderTest extends TestCase
         return Supplier::factory()->create();
     }
 
-    private function order(Supplier $supplier, array $quantities): PurchaseOrder
+    /** Pesanan yang masih menunggu persetujuan. */
+    private function pendingOrder(Supplier $supplier, array $quantities): PurchaseOrder
     {
         $lines = [];
         foreach ($quantities as $code => $quantity) {
@@ -60,11 +64,17 @@ class PurchaseOrderTest extends TestCase
         return $this->orders->create($supplier, $lines, $this->storekeeper, 'Stok bulanan');
     }
 
-    public function test_pesanan_dibuat_terbuka_dengan_nomor_dan_baris(): void
+    /** Pesanan yang sudah disetujui oleh pemberi persetujuan, sehingga siap diterima. */
+    private function order(Supplier $supplier, array $quantities): PurchaseOrder
     {
-        $order = $this->order($this->supplier(), ['SAB-001' => '10', 'SAB-002' => '4']);
+        return $this->orders->approve($this->pendingOrder($supplier, $quantities), $this->manager);
+    }
 
-        $this->assertSame(PurchaseOrder::OPEN, $order->status);
+    public function test_pesanan_baru_menunggu_persetujuan_dengan_nomor_dan_baris(): void
+    {
+        $order = $this->pendingOrder($this->supplier(), ['SAB-001' => '10', 'SAB-002' => '4']);
+
+        $this->assertSame(PurchaseOrder::PENDING_APPROVAL, $order->status);
         $this->assertMatchesRegularExpression('/^PO-\d{8}-[A-Z0-9]{5}$/', $order->number);
         $this->assertCount(2, $order->lines);
         $this->assertSame('10.000', $order->lines->first()->ordered_quantity);
@@ -204,5 +214,94 @@ class PurchaseOrderTest extends TestCase
 
         $this->actingAs($this->storekeeper)->get(route('purchase-orders.show', $order))->assertOk()->assertSee($order->number);
         $this->actingAs($this->receptionist)->get(route('purchase-orders.index'))->assertForbidden();
+    }
+
+    public function test_persetujuan_mencatat_pemberi_dan_waktu_lalu_pesanan_terbuka(): void
+    {
+        $order = $this->orders->approve($this->pendingOrder($this->supplier(), ['SAB-001' => '10']), $this->manager);
+
+        $this->assertSame(PurchaseOrder::OPEN, $order->status);
+        $this->assertSame($this->manager->id, $order->approved_by);
+        $this->assertNotNull($order->approved_at);
+    }
+
+    public function test_pembuat_pesanan_tidak_dapat_menyetujui_pesanannya_sendiri(): void
+    {
+        $generalManager = $this->makeUserWithRole('General Manager');
+        $order = $this->orders->create($this->supplier(), [['item' => $this->item('SAB-001'), 'quantity' => '2']], $generalManager);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('tidak dapat disetujui atau ditolak oleh pembuatnya sendiri');
+        $this->orders->approve($order, $generalManager);
+    }
+
+    public function test_pengguna_tanpa_izin_persetujuan_tidak_dapat_menyetujui(): void
+    {
+        $order = $this->pendingOrder($this->supplier(), ['SAB-001' => '2']);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->orders->approve($order, $this->storekeeper);
+    }
+
+    public function test_pesanan_yang_belum_disetujui_tidak_dapat_diterima(): void
+    {
+        $order = $this->pendingOrder($this->supplier(), ['SAB-001' => '2']);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->orders->receiveLine($order->lines->first(), '1', '10000', $this->storekeeper);
+    }
+
+    public function test_penolakan_wajib_beralasan_dan_menutup_penerimaan(): void
+    {
+        $order = $this->pendingOrder($this->supplier(), ['SAB-001' => '2']);
+
+        try {
+            $this->orders->reject($order, $this->manager, '   ');
+            $this->fail('Penolakan tanpa alasan seharusnya ditolak.');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame('Alasan penolakan pesanan wajib diisi.', $e->getMessage());
+        }
+
+        $rejected = $this->orders->reject($order, $this->manager, 'Harga melebihi anggaran');
+        $this->assertSame(PurchaseOrder::REJECTED, $rejected->status);
+        $this->assertSame('Harga melebihi anggaran', $rejected->decision_note);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->orders->receiveLine($rejected->lines->first(), '1', '10000', $this->storekeeper);
+    }
+
+    public function test_pesanan_yang_menunggu_persetujuan_dapat_dibatalkan(): void
+    {
+        $order = $this->pendingOrder($this->supplier(), ['SAB-001' => '2']);
+
+        $this->orders->cancel($order, $this->storekeeper);
+
+        $this->assertSame(PurchaseOrder::CANCELLED, $order->refresh()->status);
+    }
+
+    public function test_http_persetujuan_hanya_untuk_pemegang_izin(): void
+    {
+        $order = $this->pendingOrder($this->supplier(), ['SAB-001' => '5']);
+
+        $this->actingAs($this->storekeeper)
+            ->post(route('purchase-orders.approve', $order))
+            ->assertForbidden();
+
+        $this->actingAs($this->manager)
+            ->post(route('purchase-orders.approve', $order))
+            ->assertRedirect();
+
+        $this->assertSame(PurchaseOrder::OPEN, $order->refresh()->status);
+    }
+
+    public function test_http_penolakan_memerlukan_alasan(): void
+    {
+        $order = $this->pendingOrder($this->supplier(), ['SAB-001' => '5']);
+
+        $this->actingAs($this->manager)
+            ->post(route('purchase-orders.reject', $order), ['decision_note' => ''])
+            ->assertSessionHasErrors('decision_note');
+
+        $this->assertSame(PurchaseOrder::PENDING_APPROVAL, $order->refresh()->status);
     }
 }
