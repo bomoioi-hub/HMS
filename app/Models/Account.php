@@ -32,6 +32,8 @@ class Account extends Model
 
     public const OTHER_REVENUE = '4104';
 
+    public const ACCOUNTS_PAYABLE = '2001';
+
     public const INVENTORY = '1301';
 
     public const INVENTORY_EXPENSE = '5101';

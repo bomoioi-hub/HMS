@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hms;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
+use App\Models\Supplier;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +17,7 @@ class InventoryController extends Controller
     {
         return view('hms.inventory.index', [
             'items' => InventoryItem::orderBy('code')->get(),
+            'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
             'paymentMethods' => ['cash' => 'Tunai', 'card' => 'Kartu', 'transfer' => 'Transfer', 'qris' => 'QRIS'],
         ]);
     }
@@ -50,7 +52,9 @@ class InventoryController extends Controller
         $validated = $request->validate([
             'quantity' => ['required', 'numeric', 'gt:0', 'max:999999999'],
             'total_cost' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            'payment_method' => ['required', 'in:cash,card,transfer,qris'],
+            // Kosong berarti pembelian kredit, yang mewajibkan pemasok.
+            'payment_method' => ['nullable', 'in:cash,card,transfer,qris'],
+            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -59,9 +63,10 @@ class InventoryController extends Controller
                 $item,
                 (string) $validated['quantity'],
                 (string) $validated['total_cost'],
-                $validated['payment_method'],
+                $validated['payment_method'] ?? null,
                 $request->user(),
                 $validated['note'] ?? null,
+                isset($validated['supplier_id']) ? Supplier::findOrFail($validated['supplier_id']) : null,
             );
         } catch (BusinessRuleException $e) {
             return back()->withInput()->with('error', $e->getMessage());

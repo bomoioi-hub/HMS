@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\InventoryItem;
 use App\Models\JournalEntry;
 use App\Models\StockMovement;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\Money;
@@ -28,8 +29,19 @@ class InventoryService
         private readonly AuditLogger $audit,
     ) {}
 
-    public function receive(InventoryItem $item, string $quantity, string $totalCost, string $paymentMethod, User $actor, ?string $note = null): StockMovement
-    {
+    /**
+     * Penerimaan tunai atau nontunai dengan $paymentMethod terisi. Pembelian kredit mengosongkan
+     * $paymentMethod dan wajib menyebutkan pemasok, sehingga tercatat sebagai utang usaha.
+     */
+    public function receive(
+        InventoryItem $item,
+        string $quantity,
+        string $totalCost,
+        ?string $paymentMethod,
+        User $actor,
+        ?string $note = null,
+        ?Supplier $supplier = null,
+    ): StockMovement {
         $this->assertCanManage($actor);
 
         $quantityMilli = $this->positiveMilli($quantity);
@@ -38,17 +50,35 @@ class InventoryService
             throw new BusinessRuleException('Total biaya penerimaan harus lebih besar dari nol.');
         }
 
-        $cashAccount = match ($paymentMethod) {
+        if ($paymentMethod === null && $supplier === null) {
+            throw new BusinessRuleException('Pembelian kredit wajib memilih pemasok.');
+        }
+
+        if ($paymentMethod !== null && $supplier !== null) {
+            throw new BusinessRuleException('Pemasok hanya dicatat untuk pembelian kredit. Pembelian tunai tidak memerlukan pemasok.');
+        }
+
+        $creditAccount = match ($paymentMethod) {
             'cash' => Account::CASH,
             'card', 'transfer', 'qris' => Account::BANK,
+            null => Account::ACCOUNTS_PAYABLE,
             default => throw new BusinessRuleException('Metode pembayaran penerimaan tidak dikenal.'),
         };
 
-        return DB::transaction(function () use ($item, $quantityMilli, $costCents, $paymentMethod, $cashAccount, $note, $actor) {
+        return DB::transaction(function () use ($item, $quantityMilli, $costCents, $paymentMethod, $creditAccount, $note, $supplier, $actor) {
             $item = $this->lockItem($item);
+
+            if ($supplier !== null) {
+                // Mengunci pemasok agar penerimaan kredit dan pembayaran paralel tidak saling melewati batas utang.
+                $supplier = Supplier::whereKey($supplier->id)->lockForUpdate()->firstOrFail();
+                if (! $supplier->is_active) {
+                    throw new BusinessRuleException('Pemasok '.$supplier->name.' tidak aktif.');
+                }
+            }
 
             $movement = StockMovement::create([
                 'inventory_item_id' => $item->id,
+                'supplier_id' => $supplier?->id,
                 'type' => StockMovement::RECEIPT,
                 'quantity' => Money::fromMilli($quantityMilli),
                 'amount' => Money::fromCents($costCents),
@@ -64,10 +94,10 @@ class InventoryService
             ]);
 
             $this->journal->record(
-                'Penerimaan '.$item->name.' '.Money::fromMilli($quantityMilli).' '.$item->unit,
+                'Penerimaan '.$item->name.' '.Money::fromMilli($quantityMilli).' '.$item->unit.($supplier ? ' dari '.$supplier->name : ''),
                 [
                     ['account_id' => $this->journal->accountId(Account::INVENTORY), 'debit' => Money::fromCents($costCents), 'credit' => '0.00'],
-                    ['account_id' => $this->journal->accountId($cashAccount), 'debit' => '0.00', 'credit' => Money::fromCents($costCents)],
+                    ['account_id' => $this->journal->accountId($creditAccount), 'debit' => '0.00', 'credit' => Money::fromCents($costCents)],
                 ],
                 JournalEntry::SOURCE_STOCK_MOVEMENT,
                 $movement->id,

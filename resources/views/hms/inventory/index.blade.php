@@ -55,13 +55,20 @@
                             <input name="total_cost" type="number" step="0.01" min="0.01" required placeholder="Total biaya (Rp)" class="rounded-lg border-slate-300">
                         </div>
                         <div class="grid grid-cols-2 gap-2">
-                            <select name="payment_method" required class="rounded-lg border-slate-300">
+                            <select name="payment_method" class="rounded-lg border-slate-300">
                                 @foreach ($paymentMethods as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
+                                    <option value="{{ $value }}">Dibayar: {{ $label }}</option>
+                                @endforeach
+                                <option value="">Kredit (utang pemasok)</option>
+                            </select>
+                            <select name="supplier_id" class="rounded-lg border-slate-300">
+                                <option value="">Pemasok (untuk kredit)</option>
+                                @foreach ($suppliers as $supplier)
+                                    <option value="{{ $supplier->id }}">{{ $supplier->name }}</option>
                                 @endforeach
                             </select>
-                            <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="rounded-lg border-slate-300">
                         </div>
+                        <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="w-full rounded-lg border-slate-300">
                         <button class="rounded-lg bg-[#14304F] px-3 py-1.5 text-white">Catat Penerimaan</button>
                     </form>
 

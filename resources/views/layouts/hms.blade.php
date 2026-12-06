@@ -36,6 +36,7 @@
             @endcan
             @can('inventory.view')
                 <a href="{{ route('inventory.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('inventory.*') ? 'bg-white/15 text-white' : '' }}">Persediaan</a>
+                <a href="{{ route('suppliers.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('suppliers.*') ? 'bg-white/15 text-white' : '' }}">Pemasok & Utang</a>
             @endcan
             @can('accounting.view')
                 <a href="{{ route('accounting.journal') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('accounting.*') ? 'bg-white/15 text-white' : '' }}">Pembukuan</a>
