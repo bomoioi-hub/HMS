@@ -204,4 +204,75 @@ class SeasonalRateTest extends TestCase
 
         $this->assertSame(0, SeasonalRate::count());
     }
+
+    public function test_manajer_dapat_memberi_diskon_hingga_50_persen_dari_tarif_kalender(): void
+    {
+        $type = $this->makeRoomType();
+        $room = $this->makeRoom($type, '207');
+        $manager = $this->makeUserWithRole('Hotel Manager');
+        $this->rates->createPeriod($type, 'Libur', '2027-12-20', '2027-12-31', '1500000', $manager);
+
+        $reservation = $this->reservations->create([
+            'guest_id' => $this->makeGuest()->id,
+            'room_id' => $room->id,
+            'check_in_date' => '2027-12-27',
+            'check_out_date' => '2027-12-29',
+            'discount_percent' => 50,
+        ], $manager);
+
+        $this->assertSame('750000.00', $reservation->fresh()->rate_per_night);
+        $this->assertSame('50.00', $reservation->fresh()->discount_percent);
+    }
+
+    public function test_diskon_di_atas_50_persen_ditolak_oleh_layanan(): void
+    {
+        $type = $this->makeRoomType();
+        $room = $this->makeRoom($type, '208');
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('maksimal 50 persen');
+
+        $this->reservations->create([
+            'guest_id' => $this->makeGuest()->id,
+            'room_id' => $room->id,
+            'check_in_date' => '2027-06-01',
+            'check_out_date' => '2027-06-03',
+            'discount_percent' => 51,
+        ], $this->makeUserWithRole('Hotel Manager'));
+    }
+
+    public function test_petugas_tidak_dapat_memberi_diskon(): void
+    {
+        $type = $this->makeRoomType();
+        $room = $this->makeRoom($type, '209');
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('hanya dapat diberikan oleh Hotel Manager');
+
+        $this->reservations->create([
+            'guest_id' => $this->makeGuest()->id,
+            'room_id' => $room->id,
+            'check_in_date' => '2027-06-01',
+            'check_out_date' => '2027-06-03',
+            'discount_percent' => 10,
+        ], $this->makeUserWithRole('Receptionist'));
+    }
+
+    public function test_diskon_dan_tarif_manual_tidak_dapat_dipakai_bersamaan(): void
+    {
+        $type = $this->makeRoomType();
+        $room = $this->makeRoom($type, '210');
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('tidak dapat dipakai bersamaan');
+
+        $this->reservations->create([
+            'guest_id' => $this->makeGuest()->id,
+            'room_id' => $room->id,
+            'check_in_date' => '2027-06-01',
+            'check_out_date' => '2027-06-03',
+            'rate_per_night' => 800000,
+            'discount_percent' => 10,
+        ], $this->makeUserWithRole('Hotel Manager'));
+    }
 }
