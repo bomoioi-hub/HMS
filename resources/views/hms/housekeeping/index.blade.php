@@ -24,6 +24,12 @@
                             </form>
                         @endif
                         @if ($task->status === \App\Models\HousekeepingTask::STATUS_IN_PROGRESS && (auth()->id() === $task->assigned_to || auth()->user()->can('housekeeping.assign')))
+                            @if ($task->supplies_recorded_at === null)
+                                <form method="POST" action="{{ route('housekeeping.supplies', $task) }}">
+                                    @csrf
+                                    <button class="rounded-lg border border-[#14304F] px-3 py-1.5 text-sm text-[#14304F]">Catat Linen</button>
+                                </form>
+                            @endif
                             <form method="POST" action="{{ route('housekeeping.finish', $task) }}">
                                 @csrf
                                 <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white">Selesai Dibersihkan</button>
