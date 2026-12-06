@@ -157,4 +157,14 @@ class TaxTest extends TestCase
         $this->expectException(BusinessRuleException::class);
         $pos->pay($order->refresh(), 'cash', $cashier);
     }
+
+    public function test_halaman_tarif_menampilkan_form_kosong_saat_belum_dikonfigurasi(): void
+    {
+        $this->actingAs($this->accountant)->get(route('tax.index'))
+            ->assertOk()
+            ->assertSee('Belum dikonfigurasi')
+            ->assertSee('name="rate_percent"', false);
+
+        $this->assertSame(0, TaxRate::count());
+    }
 }
