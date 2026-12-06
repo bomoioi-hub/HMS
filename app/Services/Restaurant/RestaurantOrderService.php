@@ -10,9 +10,13 @@ use App\Models\Reservation;
 use App\Models\RestaurantOrder;
 use App\Models\RestaurantOrderItem;
 use App\Models\RestaurantTable;
+use App\Models\TaxCategory;
+use App\Models\TaxRate;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Folio\FolioService;
+use App\Services\Tax\TaxService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,8 +29,8 @@ class RestaurantOrderService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly FolioService $folios,
-    ) {
-    }
+        private readonly TaxService $tax,
+    ) {}
 
     public function open(?RestaurantTable $table, ?string $guestName, User $actor): RestaurantOrder
     {
@@ -182,6 +186,12 @@ class RestaurantOrderService
         return $item->refresh();
     }
 
+    /** Total yang dibayar tamu: subtotal item, service charge, dan PBJT yang sudah ditetapkan. */
+    public function total(RestaurantOrder $order): string
+    {
+        return $this->addAmounts($this->subtotal($order), (string) $order->service_amount, (string) $order->tax_amount);
+    }
+
     public function subtotal(RestaurantOrder $order): string
     {
         $sum = $order->items()
@@ -192,22 +202,55 @@ class RestaurantOrderService
         return number_format((float) $sum, 2, '.', '');
     }
 
+    /**
+     * Service charge dihitung dari subtotal. PBJT makanan dan minuman dihitung dari subtotal
+     * ditambah service charge, sesuai ketentuan dasar pengenaan yang berlaku.
+     *
+     * @return array{service: string, tax: string, serviceRate: TaxRate, taxRate: TaxRate}
+     */
+    private function charges(RestaurantOrder $order): array
+    {
+        $now = Carbon::now('Asia/Jakarta');
+        $region = config('hms.tax_region');
+
+        $serviceRate = $this->tax->requireRate(TaxCategory::SERVICE_CHARGE, $region, $now);
+        $taxRate = $this->tax->requireRate(TaxCategory::FOOD_BEVERAGE, $region, $now);
+
+        $subtotal = $this->subtotal($order);
+        $service = $this->tax->calculate($subtotal, $serviceRate);
+        $tax = $this->tax->calculate($this->addAmounts($subtotal, $service), $taxRate);
+
+        return ['service' => $service, 'tax' => $tax, 'serviceRate' => $serviceRate, 'taxRate' => $taxRate];
+    }
+
+    private function addAmounts(string ...$amounts): string
+    {
+        return number_format(round(array_sum(array_map('floatval', $amounts)), 2), 2, '.', '');
+    }
+
     public function pay(RestaurantOrder $order, string $method, User $actor): RestaurantOrder
     {
         $this->assertCanPay($actor);
         $this->assertOpen($order);
         $this->assertReadyToClose($order, $method);
 
-        return DB::transaction(function () use ($order, $method, $actor) {
+        $charges = $this->charges($order);
+
+        return DB::transaction(function () use ($order, $method, $actor, $charges) {
             $order->update([
                 'status' => RestaurantOrder::STATUS_PAID,
                 'payment_method' => $method,
+                'service_amount' => $charges['service'],
+                'tax_rate_id' => $charges['taxRate']->id,
+                'tax_amount' => $charges['tax'],
                 'closed_at' => now(),
             ]);
             $this->releaseTable($order);
 
             $this->audit->log('restaurant.order_paid', $order, [
-                'total' => $this->subtotal($order),
+                'subtotal' => $this->subtotal($order),
+                'service' => $charges['service'],
+                'pbjt' => $charges['tax'],
                 'method' => $method,
                 'by' => $actor->name,
             ]);
@@ -234,27 +277,49 @@ class RestaurantOrderService
             throw new BusinessRuleException('Folio tamu tidak tersedia.');
         }
 
-        return DB::transaction(function () use ($order, $reservation, $folio, $actor) {
-            $total = $this->subtotal($order);
+        $charges = $this->charges($order);
+        $subtotal = $this->subtotal($order);
 
-            $this->folios->post(
-                $folio,
-                'charge',
-                'restaurant',
-                'Pesanan restoran '.$order->code,
-                $total,
-                $actor,
-            );
+        return DB::transaction(function () use ($order, $reservation, $folio, $actor, $charges, $subtotal) {
+            $this->folios->post($folio, 'charge', 'restaurant', 'Pesanan restoran '.$order->code, $subtotal, $actor);
+
+            // Nominal nol tidak dicatat di folio, karena folio menolak nominal nol.
+            if ((float) $charges['service'] > 0) {
+                $this->folios->post(
+                    $folio,
+                    'charge',
+                    'service',
+                    'Service charge '.$charges['serviceRate']->rate_percent.'% — '.$order->code,
+                    $charges['service'],
+                    $actor,
+                );
+            }
+
+            if ((float) $charges['tax'] > 0) {
+                $this->folios->post(
+                    $folio,
+                    'charge',
+                    TaxCategory::FOOD_BEVERAGE,
+                    'PBJT Makanan dan/atau Minuman '.$charges['taxRate']->rate_percent.'% — '.$order->code,
+                    $charges['tax'],
+                    $actor,
+                );
+            }
 
             $order->update([
                 'status' => RestaurantOrder::STATUS_CHARGED_TO_ROOM,
                 'reservation_id' => $reservation->id,
+                'service_amount' => $charges['service'],
+                'tax_rate_id' => $charges['taxRate']->id,
+                'tax_amount' => $charges['tax'],
                 'closed_at' => now(),
             ]);
             $this->releaseTable($order);
 
             $this->audit->log('restaurant.order_charged_to_room', $order, [
-                'total' => $total,
+                'subtotal' => $subtotal,
+                'service' => $charges['service'],
+                'pbjt' => $charges['tax'],
                 'by' => $actor->name,
             ]);
 

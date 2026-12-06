@@ -11,6 +11,7 @@ use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RoomController;
+use App\Http\Controllers\Hms\TaxController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
@@ -116,6 +117,11 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:restaurant.kot')->name('kitchen.index');
     Route::post('/dapur/item/{item}/siap', [RestaurantController::class, 'markReady'])
         ->middleware('permission:restaurant.kot')->name('kitchen.items.ready');
+
+    Route::get('/pajak', [TaxController::class, 'index'])
+        ->middleware('permission:tax.view')->name('tax.index');
+    Route::post('/pajak', [TaxController::class, 'store'])
+        ->middleware('permission:tax.configure')->name('tax.store');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

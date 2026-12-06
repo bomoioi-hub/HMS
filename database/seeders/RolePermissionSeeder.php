@@ -40,6 +40,8 @@ class RolePermissionSeeder extends Seeder
         'reports.export' => 'Ekspor laporan',
         'audit.view' => 'Melihat jejak audit',
         'users.manage' => 'Mengelola pengguna dan peran',
+        'tax.view' => 'Melihat tarif PBJT',
+        'tax.configure' => 'Mengatur tarif PBJT per wilayah',
         'restaurant.view' => 'Melihat meja dan pesanan restoran',
         'restaurant.order' => 'Membuka dan mengubah pesanan restoran',
         'restaurant.kot' => 'Memperbarui status dapur dan bar (KOT)',
@@ -51,7 +53,7 @@ class RolePermissionSeeder extends Seeder
         'Super Administrator' => ['*'],
         'General Manager' => ['*'],
         'Hotel Manager' => [
-            'restaurant.view', 'restaurant.order', 'restaurant.pay',
+            'restaurant.view', 'restaurant.order', 'restaurant.pay', 'tax.view',
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
             'housekeeping.assign', 'housekeeping.inspect',
@@ -83,8 +85,8 @@ class RolePermissionSeeder extends Seeder
         'Kitchen Staff' => ['restaurant.view', 'restaurant.kot'],
         'Purchasing Officer' => ['dashboard.view'],
         'Storekeeper' => ['dashboard.view'],
-        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export'],
-        'Accountant' => ['reports.view'],
+        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure'],
+        'Accountant' => ['reports.view', 'tax.view'],
         'Finance Staff' => ['reports.view'],
         'Internal Auditor' => [
             'dashboard.view', 'reports.view', 'reports.export', 'audit.view', 'rfid.view', 'hardware.view',

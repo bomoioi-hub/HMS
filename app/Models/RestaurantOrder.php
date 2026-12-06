@@ -9,8 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class RestaurantOrder extends Model
 {
     public const STATUS_OPEN = 'open';
+
     public const STATUS_PAID = 'paid';
+
     public const STATUS_CHARGED_TO_ROOM = 'charged_to_room';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const PAYMENT_METHODS = ['cash', 'card', 'transfer', 'qris'];
@@ -25,7 +28,7 @@ class RestaurantOrder extends Model
 
     protected $fillable = [
         'code', 'restaurant_table_id', 'guest_name', 'reservation_id', 'status',
-        'payment_method', 'created_by', 'closed_at',
+        'payment_method', 'created_by', 'closed_at', 'service_amount', 'tax_amount', 'tax_rate_id',
     ];
 
     protected function casts(): array

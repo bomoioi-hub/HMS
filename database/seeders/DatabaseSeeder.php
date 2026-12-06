@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             HotelDemoSeeder::class,
             RestaurantDemoSeeder::class,
+            TaxCategorySeeder::class,
         ]);
     }
 }
