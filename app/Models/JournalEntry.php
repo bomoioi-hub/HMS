@@ -22,6 +22,8 @@ class JournalEntry extends Model
 
     public const SOURCE_RESTAURANT_ORDER = 'restaurant_order';
 
+    public const SOURCE_STOCK_MOVEMENT = 'stock_movement';
+
     protected $fillable = [
         'entry_date',
         'description',

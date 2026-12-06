@@ -17,6 +17,17 @@ final class Money
         return number_format($cents / 100, 2, '.', '');
     }
 
+    /** Kuantitas dengan tiga desimal dikonversi ke satuan seperseribu agar penjumlahan stok tetap eksak. */
+    public static function toMilli(string|int|float $quantity): int
+    {
+        return (int) round((float) $quantity * 1000);
+    }
+
+    public static function fromMilli(int $milli): string
+    {
+        return number_format($milli / 1000, 3, '.', '');
+    }
+
     /** Format tampilan Indonesia, misalnya 1.250.000,00. */
     public static function display(string $amount): string
     {

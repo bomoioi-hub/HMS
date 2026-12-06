@@ -22,6 +22,8 @@ class ChartOfAccountsSeeder extends Seeder
         ['code' => Account::FOOD_BEVERAGE_REVENUE, 'name' => 'Pendapatan Makanan dan Minuman', 'type' => Account::TYPE_REVENUE],
         ['code' => Account::SERVICE_REVENUE, 'name' => 'Pendapatan Service Charge', 'type' => Account::TYPE_REVENUE],
         ['code' => Account::OTHER_REVENUE, 'name' => 'Pendapatan Lain-lain', 'type' => Account::TYPE_REVENUE],
+        ['code' => Account::INVENTORY, 'name' => 'Persediaan Barang', 'type' => Account::TYPE_ASSET],
+        ['code' => Account::INVENTORY_EXPENSE, 'name' => 'Beban Pemakaian Persediaan', 'type' => Account::TYPE_EXPENSE],
     ];
 
     public function run(): void
