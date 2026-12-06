@@ -52,6 +52,7 @@ class RolePermissionSeeder extends Seeder
         'suppliers.pay' => 'Membayar utang kepada pemasok',
         'purchasing.approve' => 'Menyetujui atau menolak pesanan pembelian',
         'purchasing.approve_high' => 'Menyetujui tingkat kedua pesanan pembelian bernilai tinggi',
+        'rates.manage' => 'Mengelola kalender tarif musiman dan menetapkan tarif manual reservasi',
     ];
 
     /** @var array<string, list<string>> */
@@ -59,7 +60,7 @@ class RolePermissionSeeder extends Seeder
         'Super Administrator' => ['*'],
         'General Manager' => ['*'],
         'Hotel Manager' => [
-            'restaurant.view', 'restaurant.order', 'restaurant.pay', 'tax.view', 'purchasing.approve',
+            'restaurant.view', 'restaurant.order', 'restaurant.pay', 'tax.view', 'purchasing.approve', 'rates.manage',
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
             'housekeeping.assign', 'housekeeping.inspect',

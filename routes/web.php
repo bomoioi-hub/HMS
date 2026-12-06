@@ -14,6 +14,7 @@ use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
+use App\Http\Controllers\Hms\SeasonalRateController;
 use App\Http\Controllers\Hms\SupplierController;
 use App\Http\Controllers\Hms\TaxController;
 use App\Http\Controllers\ProfileController;
@@ -170,6 +171,11 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:tax.view')->name('tax.index');
     Route::post('/pajak', [TaxController::class, 'store'])
         ->middleware('permission:tax.configure')->name('tax.store');
+
+    Route::get('/kalender-tarif', [SeasonalRateController::class, 'index'])
+        ->middleware('permission:rates.manage')->name('rates.index');
+    Route::post('/kalender-tarif', [SeasonalRateController::class, 'store'])
+        ->middleware('permission:rates.manage')->name('rates.store');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

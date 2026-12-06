@@ -16,11 +16,14 @@ class ReservationService
     /** Kode SQLSTATE PostgreSQL untuk pelanggaran exclusion constraint. */
     private const EXCLUSION_VIOLATION = '23P01';
 
+    /** Batas diskon kamar. Dijaga juga oleh CHECK constraint di basis data. */
+    public const MAX_DISCOUNT_PERCENT = 50;
+
     public function __construct(
         private readonly AvailabilityService $availability,
         private readonly AuditLogger $audit,
-    ) {
-    }
+        private readonly SeasonalRateService $seasonalRates,
+    ) {}
 
     /**
      * Membuat reservasi. Jika room_id tidak diisi, sistem memilih kamar kosong
@@ -45,6 +48,8 @@ class ReservationService
 
         return DB::transaction(function () use ($data, $actor, $checkIn, $checkOut) {
             $room = $this->resolveRoom($data, $checkIn, $checkOut);
+            $discountPercent = $this->resolveDiscountPercent($data, $actor);
+            $ratePerNight = $this->resolveRatePerNight($data, $room, $checkIn, $checkOut, $actor, $discountPercent);
 
             try {
                 $reservation = Reservation::create([
@@ -58,7 +63,8 @@ class ReservationService
                     'children' => $data['children'] ?? 0,
                     'status' => Reservation::CONFIRMED,
                     'source' => $data['source'] ?? 'direct',
-                    'rate_per_night' => $data['rate_per_night'] ?? $room->roomType->base_rate,
+                    'rate_per_night' => $ratePerNight,
+                    'discount_percent' => $discountPercent,
                     'deposit_amount' => $data['deposit_amount'] ?? 0,
                     'group_code' => $data['group_code'] ?? null,
                     'notes' => $data['notes'] ?? null,
@@ -82,6 +88,80 @@ class ReservationService
 
             return $reservation;
         });
+    }
+
+    /**
+     * Tarif dari kalender musiman dipakai bila tersedia. Tarif yang diketik petugas hanya
+     * diterima jika sama dengan kalender, atau jika pengguna memiliki izin rates.manage.
+     * Menginap yang melewati lebih dari satu tarif harus dipisah atau diberi tarif manual oleh Hotel Manager.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveRatePerNight(
+        array $data,
+        Room $room,
+        Carbon $checkIn,
+        Carbon $checkOut,
+        User $actor,
+        string $discountPercent,
+    ): string {
+        $nightlyRates = $this->seasonalRates->nightlyRates($room->roomType, $checkIn, $checkOut);
+        $calendarRate = $this->seasonalRates->uniformRate($nightlyRates);
+        $requestedRate = isset($data['rate_per_night'])
+            ? number_format((float) $data['rate_per_night'], 2, '.', '')
+            : null;
+
+        if ($requestedRate !== null && $discountPercent !== '0.00') {
+            throw new BusinessRuleException('Tarif manual dan diskon tidak dapat dipakai bersamaan. Pilih salah satu.');
+        }
+
+        if ($requestedRate !== null && $requestedRate !== $calendarRate) {
+            if (! $actor->can('rates.manage')) {
+                throw new BusinessRuleException(
+                    'Tarif kamar hanya dapat diubah oleh Hotel Manager. Kosongkan kolom tarif agar memakai kalender tarif.'
+                );
+            }
+
+            return $requestedRate;
+        }
+
+        if ($calendarRate === null) {
+            throw new BusinessRuleException(
+                'Tarif menginap berbeda antar malam karena melewati periode musiman. Pisahkan reservasi per periode, atau minta Hotel Manager menetapkan tarif manual.'
+            );
+        }
+
+        if ($discountPercent === '0.00') {
+            return $calendarRate;
+        }
+
+        $discounted = round((float) $calendarRate * (100 - (float) $discountPercent) / 100, 2);
+
+        return number_format($discounted, 2, '.', '');
+    }
+
+    /**
+     * Diskon hanya dapat diberikan oleh pemegang izin rates.manage, dengan batas maksimal 50 persen.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveDiscountPercent(array $data, User $actor): string
+    {
+        $percent = number_format((float) ($data['discount_percent'] ?? 0), 2, '.', '');
+
+        if ($percent === '0.00') {
+            return $percent;
+        }
+
+        if (! $actor->can('rates.manage')) {
+            throw new BusinessRuleException('Diskon kamar hanya dapat diberikan oleh Hotel Manager.');
+        }
+
+        if ((float) $percent > self::MAX_DISCOUNT_PERCENT) {
+            throw new BusinessRuleException('Diskon kamar maksimal '.self::MAX_DISCOUNT_PERCENT.' persen.');
+        }
+
+        return $percent;
     }
 
     /**

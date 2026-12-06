@@ -82,6 +82,7 @@ class ReservationController extends Controller
             'children' => ['nullable', 'integer', 'min:0', 'max:10'],
             'source' => ['nullable', 'in:direct,walk_in,phone,ota,corporate'],
             'rate_per_night' => ['nullable', 'numeric', 'min:0'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'deposit_amount' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
