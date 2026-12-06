@@ -97,8 +97,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 
     Route::get('/perangkat', [HardwareController::class, 'index'])
         ->middleware('permission:hardware.view')->name('hardware.index');
+    // Uji koneksi dibatasi agar tidak membanjiri perangkat atau jaringan lokal dengan permintaan berulang.
     Route::post('/perangkat/{device}/uji', [HardwareController::class, 'test'])
-        ->middleware('permission:hardware.test')->name('hardware.test');
+        ->middleware(['permission:hardware.test', 'throttle:10,1'])->name('hardware.test');
 
     Route::get('/restoran', [RestaurantController::class, 'index'])
         ->middleware('permission:restaurant.view')->name('restaurant.index');
