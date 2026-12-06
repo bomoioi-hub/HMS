@@ -4,7 +4,9 @@ namespace App\Services\Housekeeping;
 
 use App\Exceptions\BusinessRuleException;
 use App\Models\HousekeepingTask;
+use App\Models\InventoryItem;
 use App\Models\Room;
+use App\Models\RoomType;
 use App\Models\RoomTypeSupply;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
@@ -77,5 +79,47 @@ class RoomSupplyService
 
             return $supplies->count();
         });
+    }
+
+    /**
+     * Menetapkan atau mengubah kebutuhan satu barang per pembersihan untuk satu tipe kamar.
+     * Kebutuhan yang sudah ada diperbarui, sehingga satu barang hanya memiliki satu baris per tipe.
+     *
+     * @throws BusinessRuleException
+     */
+    public function setRequirement(RoomType $roomType, InventoryItem $item, string $quantityPerClean, User $actor): RoomTypeSupply
+    {
+        if (! $item->is_active) {
+            throw new BusinessRuleException('Barang yang nonaktif tidak dapat ditetapkan sebagai kebutuhan kamar.');
+        }
+
+        $supply = RoomTypeSupply::updateOrCreate(
+            ['room_type_id' => $roomType->id, 'inventory_item_id' => $item->id],
+            ['quantity_per_clean' => $quantityPerClean],
+        );
+
+        $this->audit->log('room_supply.requirement_set', $supply, [
+            'room_type' => $roomType->code,
+            'item' => $item->code,
+            'quantity_per_clean' => $quantityPerClean,
+            'actor_id' => $actor->id,
+        ]);
+
+        return $supply;
+    }
+
+    /**
+     * Menghapus kebutuhan barang dari tipe kamar. Pemakaian yang sudah tercatat tidak berubah.
+     */
+    public function removeRequirement(RoomTypeSupply $supply, User $actor): void
+    {
+        $this->audit->log('room_supply.requirement_removed', $supply, [
+            'room_type' => $supply->roomType->code,
+            'item' => $supply->item->code,
+            'quantity_per_clean' => (string) $supply->quantity_per_clean,
+            'actor_id' => $actor->id,
+        ]);
+
+        $supply->delete();
     }
 }

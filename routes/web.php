@@ -17,6 +17,7 @@ use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RevenueReportController;
 use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
+use App\Http\Controllers\Hms\RoomSupplyController;
 use App\Http\Controllers\Hms\SeasonalRateController;
 use App\Http\Controllers\Hms\SupplierController;
 use App\Http\Controllers\Hms\TaxController;
@@ -131,6 +132,11 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::prefix('persediaan')->name('inventory.')->middleware('permission:inventory.view')->group(function () {
         Route::get('/', [InventoryController::class, 'index'])->name('index');
         Route::get('/barang/{item}', [InventoryController::class, 'show'])->name('show');
+        Route::get('/kebutuhan-linen', [RoomSupplyController::class, 'index'])->name('linen.index');
+        Route::post('/kebutuhan-linen', [RoomSupplyController::class, 'store'])
+            ->middleware('permission:inventory.manage')->name('linen.store');
+        Route::delete('/kebutuhan-linen/{supply}', [RoomSupplyController::class, 'destroy'])
+            ->middleware('permission:inventory.manage')->name('linen.destroy');
         Route::post('/barang', [InventoryController::class, 'storeItem'])
             ->middleware('permission:inventory.manage')->name('items.store');
         Route::post('/barang/{item}/terima', [InventoryController::class, 'receive'])
