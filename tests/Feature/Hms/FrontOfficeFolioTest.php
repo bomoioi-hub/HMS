@@ -6,8 +6,9 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
-use App\Models\Room;
 use App\Models\RfidCard;
+use App\Models\Room;
+use App\Models\TaxCategory;
 use App\Services\Folio\CheckInService;
 use App\Services\Folio\CheckOutService;
 use App\Services\Folio\FolioService;
@@ -32,7 +33,8 @@ class FrontOfficeFolioTest extends TestCase
         $this->receptionist = $this->makeUserWithRole('Receptionist');
         $this->seedTaxCategories();
         // Tarif 0% menjaga angka folio uji tetap sederhana. Perhitungan 10% diuji di TaxTest.
-        $this->makeTaxRate(\App\Models\TaxCategory::HOTEL, '0');
+        $this->makeTaxRate(TaxCategory::HOTEL, '0');
+        $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '0');
     }
 
     /** Reservasi aktif untuk hari ini (2 malam, tarif 1.000.000). */

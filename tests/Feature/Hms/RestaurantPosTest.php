@@ -6,10 +6,11 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Folio;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
-use App\Models\Reservation;
 use App\Models\RestaurantOrder;
 use App\Models\RestaurantOrderItem;
 use App\Models\RestaurantTable;
+use App\Models\TaxCategory;
+use App\Models\TaxRate;
 use App\Services\Folio\CheckInService;
 use App\Services\Reservations\ReservationService;
 use App\Services\Restaurant\RestaurantOrderService;
@@ -23,10 +24,15 @@ class RestaurantPosTest extends TestCase
     use RefreshDatabase;
 
     private RestaurantOrderService $pos;
+
     private $waiter;
+
     private $cashier;
+
     private $chef;
+
     private MenuItem $nasiGoreng;
+
     private MenuItem $esTeh;
 
     protected function setUp(): void
@@ -38,8 +44,9 @@ class RestaurantPosTest extends TestCase
         $this->cashier = $this->makeUserWithRole('Restaurant Cashier');
         $this->chef = $this->makeUserWithRole('Kitchen Staff');
         $this->seedTaxCategories();
-        $this->makeTaxRate(\App\Models\TaxCategory::FOOD_BEVERAGE, '10');
-        $this->makeTaxRate(\App\Models\TaxCategory::HOTEL, '0');
+        $this->makeTaxRate(TaxCategory::FOOD_BEVERAGE, '10');
+        $this->makeTaxRate(TaxCategory::HOTEL, '0');
+        $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '0');
 
         $category = MenuCategory::create(['name' => 'Uji '.uniqid(), 'sort_order' => 1, 'is_active' => true]);
         $this->nasiGoreng = MenuItem::create([
@@ -60,7 +67,7 @@ class RestaurantPosTest extends TestCase
         ]);
     }
 
-    public function test_pesanan_dihitung_tepat_dan_KOT_dipisah_per_stasiun(): void
+    public function test_pesanan_dihitung_tepat_dan_ko_t_dipisah_per_stasiun(): void
     {
         $order = $this->pos->open($this->table(), null, $this->waiter);
         $this->assertSame(RestaurantTable::OCCUPIED, $order->table->refresh()->status);
@@ -213,5 +220,26 @@ class RestaurantPosTest extends TestCase
         $this->actingAs($this->waiter)->get(route('restaurant.orders.show', $order))->assertOk()->assertSee('Nasi Goreng');
         $this->actingAs($this->chef)->get(route('kitchen.index'))->assertOk()->assertSee('Nasi Goreng');
         $this->actingAs($this->cashier)->get(route('kitchen.index'))->assertForbidden();
+    }
+
+    public function test_service_charge_dihitung_dari_subtotal_dan_pbjt_dari_subtotal_ditambah_service(): void
+    {
+        // Tarif service 0% dari setUp diakhiri kemarin, lalu tarif 10% berlaku mulai hari ini.
+        TaxRate::query()
+            ->whereHas('category', fn ($q) => $q->where('code', TaxCategory::SERVICE_CHARGE))
+            ->update(['effective_to' => now('Asia/Jakarta')->subDay()->toDateString()]);
+        $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '10', now('Asia/Jakarta')->toDateString());
+
+        $order = $this->pos->open(null, 'Tamu service', $this->waiter);
+        $this->pos->addItem($order, $this->nasiGoreng, 2, null, $this->waiter);
+        $this->pos->sendKot($order->refresh(), $this->waiter);
+
+        $this->pos->pay($order->refresh(), 'cash', $this->cashier);
+
+        $order->refresh();
+        // Subtotal 130.000, service 10% = 13.000, PBJT 10% dari 143.000 = 14.300.
+        $this->assertSame('13000.00', (string) $order->service_amount);
+        $this->assertSame('14300.00', (string) $order->tax_amount);
+        $this->assertSame('157300.00', $this->pos->total($order));
     }
 }

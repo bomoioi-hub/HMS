@@ -12,9 +12,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class TaxCategory extends Model
 {
     public const HOTEL = 'pbjt_perhotelan';
+
     public const FOOD_BEVERAGE = 'pbjt_makanan_minuman';
+
     public const ENTERTAINMENT = 'pbjt_kesenian_hiburan';
+
     public const ENTERTAINMENT_SPECIAL = 'pbjt_hiburan_khusus';
+
+    public const SERVICE_CHARGE = 'service_charge';
 
     protected $fillable = ['code', 'name', 'band_min_percent', 'band_max_percent', 'legal_basis'];
 

@@ -10,7 +10,7 @@
             <p class="text-xs text-slate-500 mb-3">Tarif hanya boleh diisi berdasarkan peraturan daerah yang berlaku. Sistem tidak menyimpan persentase pajak bawaan.</p>
             <table class="w-full text-sm">
                 <thead class="text-left text-xs uppercase text-slate-500">
-                    <tr><th class="py-2">Kategori</th><th>Rentang UU</th><th>Tarif aktif</th></tr>
+                    <tr><th class="py-2">Kategori</th><th>Rentang batas</th><th>Tarif aktif</th></tr>
                 </thead>
                 <tbody>
                     @foreach ($categories as $row)

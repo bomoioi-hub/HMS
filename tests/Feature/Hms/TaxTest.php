@@ -4,6 +4,8 @@ namespace Tests\Feature\Hms;
 
 use App\Exceptions\BusinessRuleException;
 use App\Models\Folio;
+use App\Models\MenuCategory;
+use App\Models\MenuItem;
 use App\Models\TaxCategory;
 use App\Models\TaxRate;
 use App\Services\Folio\CheckInService;
@@ -21,6 +23,7 @@ class TaxTest extends TestCase
     use RefreshDatabase;
 
     private TaxService $tax;
+
     private $accountant;
 
     protected function setUp(): void
@@ -118,6 +121,7 @@ class TaxTest extends TestCase
     public function test_check_in_membebankan_pbjt_perhotelan_ke_folio(): void
     {
         $this->tax->createRate($this->category(TaxCategory::HOTEL), 'Kota Medan', '10', '2026-01-01', null, 'Perda uji', $this->accountant);
+        $this->tax->createRate($this->category(TaxCategory::SERVICE_CHARGE), 'Kota Medan', '0', '2026-01-01', null, 'Kebijakan uji', $this->accountant);
 
         $receptionist = $this->makeUserWithRole('Receptionist');
         $room = $this->makeRoom($this->makeRoomType('DLX', 1000000), '702');
@@ -145,8 +149,8 @@ class TaxTest extends TestCase
         $cashier = $this->makeUserWithRole('Restaurant Cashier');
         $pos = app(RestaurantOrderService::class);
 
-        $category = \App\Models\MenuCategory::create(['name' => 'Uji pajak', 'sort_order' => 9, 'is_active' => true]);
-        $item = \App\Models\MenuItem::create([
+        $category = MenuCategory::create(['name' => 'Uji pajak', 'sort_order' => 9, 'is_active' => true]);
+        $item = MenuItem::create([
             'category_id' => $category->id, 'code' => 'PJK-'.uniqid(), 'name' => 'Teh', 'price' => 20000,
             'station' => 'bar', 'is_available' => true, 'is_active' => true,
         ]);
@@ -166,5 +170,29 @@ class TaxTest extends TestCase
             ->assertSee('name="rate_percent"', false);
 
         $this->assertSame(0, TaxRate::count());
+    }
+
+    public function test_check_in_membebankan_service_charge_dan_pbjt_atas_service(): void
+    {
+        $this->tax->createRate($this->category(TaxCategory::HOTEL), 'Kota Medan', '10', '2026-01-01', null, 'Perda uji', $this->accountant);
+        $this->tax->createRate($this->category(TaxCategory::SERVICE_CHARGE), 'Kota Medan', '10', '2026-01-01', null, 'Kebijakan uji', $this->accountant);
+
+        $receptionist = $this->makeUserWithRole('Receptionist');
+        $room = $this->makeRoom($this->makeRoomType('DLX', 1000000), '703');
+        $reservation = app(ReservationService::class)->create([
+            'guest_id' => $this->makeGuest()->id,
+            'room_id' => $room->id,
+            'check_in_date' => now('Asia/Jakarta')->toDateString(),
+            'check_out_date' => now('Asia/Jakarta')->addDays(2)->toDateString(),
+            'rate_per_night' => 1000000,
+        ], $receptionist);
+
+        app(CheckInService::class)->checkIn($reservation, $receptionist);
+
+        // Sewa 2.000.000 + service 200.000 + PBJT 10% dari 2.200.000 (220.000) = 2.420.000.
+        $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
+        $this->assertSame('2420000.00', $folio->balance());
+        $this->assertTrue($folio->entries()->where('category', 'service')->where('amount', '200000.00')->exists());
+        $this->assertTrue($folio->entries()->where('category', TaxCategory::HOTEL)->where('amount', '220000.00')->exists());
     }
 }

@@ -28,10 +28,13 @@
                 <p class="text-sm text-slate-500">Belum ada item.</p>
             @endforelse
             <p class="mt-4 text-right text-sm">Subtotal: Rp {{ number_format((float) $subtotal, 0, ',', '.') }}</p>
+            @if ((float) $order->service_amount > 0)
+                <p class="text-right text-sm">Service charge: Rp {{ number_format((float) $order->service_amount, 0, ',', '.') }}</p>
+            @endif
             @if ((float) $order->tax_amount > 0)
                 <p class="text-right text-sm">PBJT Makanan dan/atau Minuman: Rp {{ number_format((float) $order->tax_amount, 0, ',', '.') }}</p>
             @endif
-            <p class="text-right font-semibold text-[#14304F]">Total: Rp {{ number_format((float) $subtotal + (float) $order->tax_amount, 0, ',', '.') }}</p>
+            <p class="text-right font-semibold text-[#14304F]">Total: Rp {{ number_format((float) $subtotal + (float) $order->service_amount + (float) $order->tax_amount, 0, ',', '.') }}</p>
 
             @if ($isOpen)
                 <form method="POST" action="{{ route('restaurant.orders.kot', $order) }}" class="mt-4">
