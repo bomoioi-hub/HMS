@@ -5,11 +5,12 @@ namespace App\Services\Folio;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Folio;
 use App\Models\Reservation;
-use App\Models\Room;
 use App\Models\RfidCard;
+use App\Models\Room;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Housekeeping\RoomStatusService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class CheckOutService
@@ -18,8 +19,7 @@ class CheckOutService
         private readonly FolioService $folios,
         private readonly RoomStatusService $rooms,
         private readonly AuditLogger $audit,
-    ) {
-    }
+    ) {}
 
     /**
      * Check-out hanya berhasil jika saldo folio nol. Setelah itu kamar menjadi Kosong Kotor
@@ -66,7 +66,10 @@ class CheckOutService
                 $this->audit->log('rfid.card_expired_on_checkout', $card, ['room' => $room->number]);
             }
 
-            $reservation->update(['status' => Reservation::CHECKED_OUT]);
+            $reservation->update([
+                'status' => Reservation::CHECKED_OUT,
+                'actual_check_out_date' => Carbon::now('Asia/Jakarta')->toDateString(),
+            ]);
             $folio->update(['status' => Folio::CLOSED, 'closed_at' => now()]);
 
             $this->audit->log('frontoffice.checked_out', $reservation, [
