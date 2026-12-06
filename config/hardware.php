@@ -1,5 +1,9 @@
 <?php
 
+use App\Services\Hardware\Adapters\Proximity\ProximityAdapter;
+use App\Services\Hardware\Adapters\Rfid\PendingVendorAdapter;
+use App\Services\Hardware\Adapters\Rfid\SimulationAdapter;
+
 /*
 |--------------------------------------------------------------------------
 | Pemetaan Adapter Perangkat
@@ -12,9 +16,12 @@
 return [
 
     'adapters' => [
-        'simulation' => App\Services\Hardware\Adapters\Rfid\SimulationAdapter::class,
+        'simulation' => SimulationAdapter::class,
 
         // Placeholder: SDK vendor belum tersedia. Dipakai hingga adapter nyata dibuat.
-        'vendor_a' => App\Services\Hardware\Adapters\Rfid\PendingVendorAdapter::class,
+        'vendor_a' => PendingVendorAdapter::class,
+
+        // Reader proximity. Komunikasi fisik memakai transport yang diikat di AppServiceProvider.
+        'proximity' => ProximityAdapter::class,
     ],
 ];
