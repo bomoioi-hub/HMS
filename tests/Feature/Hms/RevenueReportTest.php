@@ -3,6 +3,7 @@
 namespace Tests\Feature\Hms;
 
 use App\Models\Account;
+use App\Models\AuditLog;
 use App\Models\Reservation;
 use App\Models\Room;
 use App\Services\Accounting\JournalService;
@@ -163,6 +164,39 @@ class RevenueReportTest extends TestCase
 
         $this->assertSame(15000000, $metrics['fb_revenue_cents']);
         $this->assertSame($metrics['room_revenue_cents'] + 15000000, $metrics['total_revenue_cents']);
+    }
+
+    public function test_malam_di_luar_layanan_tidak_dihitung_sebagai_kamar_tersedia(): void
+    {
+        $type = $this->makeRoomType();
+        $roomA = $this->makeRoom($type, '308');
+        $this->makeRoom($type, '309');
+
+        // Kamar 308 rusak mulai 2 Maret pukul 08.00 dan kembali kosong pada 3 Maret pukul 08.00.
+        // Status dihitung pada awal hari, jadi malam 3 Maret tidak tersedia, sedangkan 2 Maret tersedia.
+        $this->roomStatusChange($roomA, Room::VACANT_CLEAN, Room::OUT_OF_ORDER, '2027-03-02 08:00');
+        $this->roomStatusChange($roomA, Room::OUT_OF_ORDER, Room::VACANT_CLEAN, '2027-03-03 08:00');
+
+        $metrics = $this->report->forPeriod(
+            Carbon::parse('2027-03-01', 'Asia/Jakarta'),
+            Carbon::parse('2027-03-03', 'Asia/Jakarta'),
+        );
+
+        // Tiga hari untuk dua kamar: enam malam, dikurangi satu malam kamar 308.
+        $this->assertSame(2, $metrics['rooms']);
+        $this->assertSame(5, $metrics['available_room_nights']);
+    }
+
+    /** Mencatat perubahan status kamar seperti yang dilakukan RoomStatusService. */
+    private function roomStatusChange(Room $room, string $from, string $to, string $when): void
+    {
+        AuditLog::create([
+            'action' => 'room.status_changed',
+            'subject_type' => (new Room)->getMorphClass(),
+            'subject_id' => $room->id,
+            'context' => ['from' => $from, 'to' => $to],
+            'created_at' => Carbon::parse($when, 'Asia/Jakarta')->utc(),
+        ]);
     }
 
     /** Membuat reservasi langsung dengan status tertentu untuk menguji perhitungan laporan. */

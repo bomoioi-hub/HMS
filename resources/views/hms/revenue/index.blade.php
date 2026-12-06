@@ -24,7 +24,7 @@
         <div class="rounded-2xl bg-white border border-slate-200 p-5">
             <p class="text-xs uppercase text-slate-500">RevPAR (pendapatan per kamar tersedia)</p>
             <p class="mt-1 text-2xl font-semibold text-[#14304F]">Rp {{ $revparDisplay }}</p>
-            <p class="text-xs text-slate-500">{{ $metrics['rooms'] }} kamar aktif selama {{ $metrics['days'] }} hari</p>
+            <p class="text-xs text-slate-500">{{ $metrics['rooms'] }} kamar selama {{ $metrics['days'] }} hari</p>
         </div>
     </div>
 
@@ -44,6 +44,6 @@
     <div class="mt-6 rounded-2xl bg-white border border-slate-200 p-5 text-sm text-slate-600 space-y-2">
         <p>Okupansi adalah malam terjual dibagi malam kamar tersedia. ADR adalah pendapatan kamar dibagi malam terjual, dan RevPAR adalah pendapatan kamar dibagi malam kamar tersedia.</p>
         <p>Hanya reservasi yang sudah check-in atau check-out yang dihitung. Tamu yang masih menginap hanya dihitung sampai malam ini. Kepulangan lebih awal mengurangi malam terjual, sedangkan kepulangan lebih lambat tidak menambah malam. Pendapatan kamar memakai tarif yang tersimpan di reservasi, termasuk diskon yang sudah diterapkan.</p>
-        <p>Jumlah kamar tersedia memakai kamar aktif saat ini, sehingga perubahan status kamar di masa lalu belum tercermin. Service charge dan PBJT tidak termasuk dalam pendapatan.</p>
+        <p>Kamar tersedia dihitung dari riwayat status. Hari ketika kamar berstatus Rusak (Out of Order) atau Tidak Dipakai (Out of Service) pada awal hari tidak dihitung sebagai malam tersedia. Riwayat dimulai dari perubahan status pertama yang tercatat di sistem. Kamar tanpa riwayat dianggap memakai status saat ini sepanjang rentang. Service charge dan PBJT tidak termasuk dalam pendapatan.</p>
     </div>
 @endsection

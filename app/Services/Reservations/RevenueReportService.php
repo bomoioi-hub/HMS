@@ -4,8 +4,8 @@ namespace App\Services\Reservations;
 
 use App\Models\Account;
 use App\Models\Reservation;
-use App\Models\Room;
 use App\Services\Accounting\Money;
+use App\Services\Housekeeping\RoomAvailabilityService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  */
 class RevenueReportService
 {
+    public function __construct(private readonly RoomAvailabilityService $availability) {}
+
     /**
      * @return array{days: int, rooms: int, available_room_nights: int, nights_sold: int, room_revenue_cents: int, fb_revenue_cents: int, total_revenue_cents: int, occupancy_percent: float, adr_cents: int, revpar_cents: int}
      */
@@ -27,8 +29,9 @@ class RevenueReportService
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
 
         $days = (int) $first->diffInDays($last) + 1;
-        $rooms = Room::query()->where('is_active', true)->count();
-        $availableRoomNights = $rooms * $days;
+        $capacity = $this->availability->forPeriod($first, $last);
+        $rooms = $capacity['rooms'];
+        $availableRoomNights = $capacity['available_room_nights'];
 
         $nightsSold = 0;
         $roomRevenueCents = 0;
