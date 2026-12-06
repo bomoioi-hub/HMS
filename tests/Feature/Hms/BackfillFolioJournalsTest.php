@@ -11,6 +11,7 @@ use App\Services\Accounting\FolioJournalBackfillService;
 use App\Services\Folio\FolioService;
 use App\Services\Reservations\ReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\Concerns\CreatesHotelData;
 use Tests\TestCase;
 
@@ -51,9 +52,9 @@ class BackfillFolioJournalsTest extends TestCase
         return app(FolioService::class)->openFor($reservation);
     }
 
-    private function legacyEntry(Folio $folio, string $type, string $category, string $amount, ?int $reversalOf = null, ?string $method = null): FolioEntry
+    private function legacyEntry(Folio $folio, string $type, string $category, string $amount, ?int $reversalOf = null, ?string $method = null, ?string $createdAt = null): FolioEntry
     {
-        return FolioEntry::create([
+        $entry = new FolioEntry([
             'folio_id' => $folio->id,
             'type' => $type,
             'category' => $category,
@@ -63,6 +64,15 @@ class BackfillFolioJournalsTest extends TestCase
             'reversal_of_id' => $reversalOf,
             'created_by' => $this->receptionist->id,
         ]);
+
+        // created_at tidak termasuk fillable, sehingga tanggal transaksi lama diatur langsung untuk uji ini.
+        if ($createdAt !== null) {
+            $entry->created_at = Carbon::parse($createdAt, 'Asia/Jakarta')->utc();
+        }
+
+        $entry->save();
+
+        return $entry;
     }
 
     public function test_entri_lama_dan_pembaliknya_dijurnal_dan_neraca_saldo_seimbang(): void
@@ -86,6 +96,16 @@ class BackfillFolioJournalsTest extends TestCase
         $today = now('Asia/Jakarta')->startOfDay();
         $trial = app(AccountingReportService::class)->trialBalance($today, $today);
         $this->assertTrue($trial['balanced']);
+    }
+
+    public function test_tanggal_jurnal_mengikuti_tanggal_transaksi_asal(): void
+    {
+        $folio = $this->legacyFolio();
+        $entry = $this->legacyEntry($folio, 'charge', 'room', '1000000', null, null, '2026-11-15 10:00:00');
+
+        app(FolioJournalBackfillService::class)->run();
+
+        $this->assertSame('2026-11-15', JournalEntry::where('source_id', $entry->id)->value('entry_date')->format('Y-m-d'));
     }
 
     public function test_menjalankan_ulang_backfill_tidak_menjurnal_dua_kali(): void
