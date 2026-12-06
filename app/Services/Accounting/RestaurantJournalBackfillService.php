@@ -91,6 +91,15 @@ class RestaurantJournalBackfillService
         $service = $order->service_amount ?? '0.00';
         $tax = $order->tax_amount ?? '0.00';
 
+        if ($order->service_tax_rate_id !== null) {
+            $serviceRate = TaxRate::findOrFail($order->service_tax_rate_id);
+            $expectedService = $this->tax->calculate($subtotal, $serviceRate);
+
+            if (Money::toCents($expectedService) !== Money::toCents($service)) {
+                throw new BusinessRuleException('Service charge tersimpan tidak sesuai dengan tarif dan subtotal. Pesanan perlu diperiksa sebelum dijurnal.');
+            }
+        }
+
         if ($order->tax_rate_id !== null) {
             $rate = TaxRate::findOrFail($order->tax_rate_id);
             $taxBase = number_format(round((float) $subtotal + (float) $service, 2), 2, '.', '');

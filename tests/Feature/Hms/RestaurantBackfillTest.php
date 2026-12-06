@@ -159,4 +159,38 @@ class RestaurantBackfillTest extends TestCase
             ->expectsOutput('Akan dijurnal: 1 pesanan.')
             ->assertSuccessful();
     }
+
+    public function test_service_charge_yang_tidak_sesuai_tarif_ditolak_dan_tidak_dijurnal(): void
+    {
+        $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '10');
+        $order = $this->legacyPaidOrder('14300.00', '99999.00');
+        $order->update(['service_tax_rate_id' => $this->serviceRateId()]);
+
+        $result = app(RestaurantJournalBackfillService::class)->run();
+
+        $this->assertSame(0, $result['journaled']);
+        $this->assertCount(1, $result['failed']);
+        $this->assertSame($order->id, $result['failed'][0]['order_id']);
+        $this->assertSame(0, JournalEntry::where('source_type', JournalEntry::SOURCE_RESTAURANT_ORDER)->count());
+    }
+
+    public function test_service_charge_sesuai_tarif_tersimpan_dijurnal(): void
+    {
+        $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '10');
+        $order = $this->legacyPaidOrder('14300.00', '13000.00');
+        $order->update(['service_tax_rate_id' => $this->serviceRateId()]);
+
+        $result = app(RestaurantJournalBackfillService::class)->run();
+
+        $this->assertSame(1, $result['journaled']);
+        $this->assertCount(0, $result['failed']);
+    }
+
+    private function serviceRateId(): int
+    {
+        return TaxRate::query()
+            ->whereHas('category', fn ($q) => $q->where('code', TaxCategory::SERVICE_CHARGE))
+            ->where('rate_percent', 10)
+            ->value('id');
+    }
 }
