@@ -12,6 +12,7 @@ use App\Http\Controllers\Hms\InventoryController;
 use App\Http\Controllers\Hms\PurchaseOrderController;
 use App\Http\Controllers\Hms\ReservationCalendarController;
 use App\Http\Controllers\Hms\ReservationController;
+use App\Http\Controllers\Hms\ReservationGroupController;
 use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RevenueReportController;
 use App\Http\Controllers\Hms\RfidController;
@@ -72,6 +73,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:reservations.view')->name('reservations.index');
     Route::get('/kalender-reservasi', [ReservationCalendarController::class, 'index'])
         ->middleware('permission:reservations.view')->name('reservations.calendar');
+    Route::get('/reservasi/grup/{groupCode}', [ReservationGroupController::class, 'show'])
+        ->middleware('permission:reservations.view')->name('reservations.group');
     Route::get('/reservasi/baru', [ReservationController::class, 'create'])
         ->middleware('permission:reservations.manage')->name('reservations.create');
     Route::post('/reservasi', [ReservationController::class, 'store'])

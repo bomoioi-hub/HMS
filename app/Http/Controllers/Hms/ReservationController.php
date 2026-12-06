@@ -81,11 +81,16 @@ class ReservationController extends Controller
             'adults' => ['required', 'integer', 'min:1', 'max:10'],
             'children' => ['nullable', 'integer', 'min:0', 'max:10'],
             'source' => ['nullable', 'in:direct,walk_in,phone,ota,corporate'],
+            'group_code' => ['nullable', 'string', 'max:30', 'alpha_dash'],
             'rate_per_night' => ['nullable', 'numeric', 'min:0'],
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'deposit_amount' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        if (! empty($validated['group_code'])) {
+            $validated['group_code'] = strtoupper($validated['group_code']);
+        }
 
         if (empty($validated['room_id']) && empty($validated['room_type_id'])) {
             return back()->withInput()->with('error', 'Pilih tipe kamar atau kamar tertentu.');

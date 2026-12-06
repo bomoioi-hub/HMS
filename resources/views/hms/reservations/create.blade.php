@@ -97,6 +97,10 @@
             <span class="text-sm font-medium text-slate-700">Deposit (Rp)</span>
             <input type="number" step="1000" min="0" name="deposit_amount" value="{{ old('deposit_amount', 0) }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
         </label>
+        <label class="block">
+            <span class="text-sm font-medium text-slate-700">Kode grup (opsional)</span>
+            <input type="text" name="group_code" maxlength="30" value="{{ old('group_code') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm uppercase" placeholder="contoh: PERNIKAHAN-2027">
+        </label>
         <label class="block md:col-span-2">
             <span class="text-sm font-medium text-slate-700">Catatan</span>
             <textarea name="notes" rows="2" class="mt-1 w-full rounded-lg border-slate-300 text-sm">{{ old('notes') }}</textarea>

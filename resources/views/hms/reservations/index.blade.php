@@ -38,7 +38,11 @@
                 @forelse ($reservations as $r)
                     <tr class="hover:bg-slate-50 align-top">
                         <td class="px-4 py-3 font-mono text-xs text-[#14304F]">{{ $r->code }}</td>
-                        <td class="px-4 py-3">{{ $r->guest->full_name }}</td>
+                        <td class="px-4 py-3">{{ $r->guest->full_name }}
+                            @if ($r->group_code)
+                                <br><a href="{{ route('reservations.group', $r->group_code) }}" class="text-xs text-[#14304F] underline">Grup {{ $r->group_code }}</a>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">{{ $r->room?->number ?? '—' }}<br><span class="text-xs text-slate-500">{{ $r->roomType->name }}</span></td>
                         <td class="px-4 py-3">{{ $r->check_in_date->format('d-m-Y') }}</td>
                         <td class="px-4 py-3">{{ $r->check_out_date->format('d-m-Y') }}</td>
