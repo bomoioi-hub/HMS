@@ -28,6 +28,7 @@ class StockMovement extends Model
     protected $fillable = [
         'inventory_item_id',
         'supplier_id',
+        'room_id',
         'type',
         'quantity',
         'amount',
@@ -49,6 +50,16 @@ class StockMovement extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(InventoryItem::class, 'inventory_item_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
     }
 
     public function typeLabel(): string

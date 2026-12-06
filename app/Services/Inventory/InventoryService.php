@@ -6,6 +6,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Account;
 use App\Models\InventoryItem;
 use App\Models\JournalEntry;
+use App\Models\Room;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
@@ -110,13 +111,16 @@ class InventoryService
         });
     }
 
-    public function issue(InventoryItem $item, string $quantity, User $actor, ?string $note = null): StockMovement
+    /**
+     * Pemakaian barang. Jika $room diisi, biaya dicatat untuk kamar tersebut, misalnya linen atau perlengkapan kamar.
+     */
+    public function issue(InventoryItem $item, string $quantity, User $actor, ?string $note = null, ?Room $room = null): StockMovement
     {
         $this->assertCanManage($actor);
 
         $quantityMilli = $this->positiveMilli($quantity);
 
-        return DB::transaction(function () use ($item, $quantityMilli, $note, $actor) {
+        return DB::transaction(function () use ($item, $quantityMilli, $note, $actor, $room) {
             $item = $this->lockItem($item);
 
             $onHandMilli = $this->onHandMilli($item);
@@ -133,6 +137,7 @@ class InventoryService
 
             $movement = StockMovement::create([
                 'inventory_item_id' => $item->id,
+                'room_id' => $room?->id,
                 'type' => StockMovement::ISSUE,
                 'quantity' => Money::fromMilli($quantityMilli),
                 'amount' => Money::fromCents($costCents),
@@ -148,7 +153,7 @@ class InventoryService
 
             if ($costCents > 0) {
                 $this->journal->record(
-                    'Pemakaian '.$item->name.' '.Money::fromMilli($quantityMilli).' '.$item->unit,
+                    'Pemakaian '.$item->name.' '.Money::fromMilli($quantityMilli).' '.$item->unit.($room ? ' untuk kamar '.$room->number : ''),
                     [
                         ['account_id' => $this->journal->accountId(Account::INVENTORY_EXPENSE), 'debit' => Money::fromCents($costCents), 'credit' => '0.00'],
                         ['account_id' => $this->journal->accountId(Account::INVENTORY), 'debit' => '0.00', 'credit' => Money::fromCents($costCents)],

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hms;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
+use App\Models\Room;
 use App\Models\Supplier;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Contracts\View\View;
@@ -18,6 +19,7 @@ class InventoryController extends Controller
         return view('hms.inventory.index', [
             'items' => InventoryItem::orderBy('code')->get(),
             'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
+            'rooms' => Room::where('is_active', true)->orderBy('number')->get(),
             'paymentMethods' => ['cash' => 'Tunai', 'card' => 'Kartu', 'transfer' => 'Transfer', 'qris' => 'QRIS'],
         ]);
     }
@@ -26,7 +28,7 @@ class InventoryController extends Controller
     {
         return view('hms.inventory.show', [
             'item' => $item,
-            'movements' => $item->movements()->with('creator')->paginate(30),
+            'movements' => $item->movements()->with(['creator', 'room'])->paginate(30),
         ]);
     }
 
@@ -106,10 +108,17 @@ class InventoryController extends Controller
         $validated = $request->validate([
             'quantity' => ['required', 'numeric', 'gt:0', 'max:999999999'],
             'note' => ['nullable', 'string', 'max:255'],
+            'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
         ]);
 
         try {
-            $inventory->issue($item, (string) $validated['quantity'], $request->user(), $validated['note'] ?? null);
+            $inventory->issue(
+                $item,
+                (string) $validated['quantity'],
+                $request->user(),
+                $validated['note'] ?? null,
+                isset($validated['room_id']) ? Room::findOrFail($validated['room_id']) : null,
+            );
         } catch (BusinessRuleException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

@@ -77,8 +77,14 @@
                         <p class="text-xs font-medium text-slate-600">Pemakaian</p>
                         <div class="grid grid-cols-2 gap-2">
                             <input name="quantity" type="number" step="0.001" min="0.001" required placeholder="Jumlah ({{ $item->unit }})" class="rounded-lg border-slate-300">
-                            <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="rounded-lg border-slate-300">
+                            <select name="room_id" class="rounded-lg border-slate-300">
+                                <option value="">Tanpa kamar</option>
+                                @foreach ($rooms as $room)
+                                    <option value="{{ $room->id }}">Kamar {{ $room->number }}</option>
+                                @endforeach
+                            </select>
                         </div>
+                        <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="w-full rounded-lg border-slate-300">
                         <button class="rounded-lg border border-[#14304F] px-3 py-1.5 text-[#14304F]">Catat Pemakaian</button>
                     </form>
 

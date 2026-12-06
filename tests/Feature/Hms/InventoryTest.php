@@ -251,4 +251,66 @@ class InventoryTest extends TestCase
         $this->actingAs($this->accountant)->get(route('inventory.index'))->assertOk();
         $this->actingAs($this->receptionist)->get(route('inventory.index'))->assertForbidden();
     }
+
+    public function test_pemakaian_untuk_kamar_dicatat_dan_jurnalnya_menyebut_nomor_kamar(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '10', '100000', 'cash', $this->storekeeper);
+        $room = $this->makeRoom($this->makeRoomType(), '301');
+
+        $movement = $this->inventory->issue($item->refresh(), '2', $this->storekeeper, null, $room);
+
+        $this->assertSame($room->id, $movement->room_id);
+        $this->assertSame(
+            'Pemakaian Sabun cair 2.000 botol untuk kamar 301',
+            JournalEntry::where('source_type', JournalEntry::SOURCE_STOCK_MOVEMENT)
+                ->where('source_id', $movement->id)
+                ->firstOrFail()
+                ->description,
+        );
+    }
+
+    public function test_pemakaian_tanpa_kamar_tidak_menyimpan_kamar(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '10', '100000', 'cash', $this->storekeeper);
+
+        $movement = $this->inventory->issue($item->refresh(), '2', $this->storekeeper);
+
+        $this->assertNull($movement->room_id);
+    }
+
+    public function test_formulir_pemakaian_menyimpan_kamar_dan_riwayat_menampilkannya(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '10', '100000', 'cash', $this->storekeeper);
+        $room = $this->makeRoom($this->makeRoomType(), '305');
+
+        $this->actingAs($this->storekeeper)
+            ->post(route('inventory.issue', $item), ['quantity' => '1', 'room_id' => $room->id])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('stock_movements', [
+            'inventory_item_id' => $item->id,
+            'type' => 'issue',
+            'room_id' => $room->id,
+        ]);
+
+        $this->actingAs($this->accountant)
+            ->get(route('inventory.show', $item))
+            ->assertOk()
+            ->assertSee('Kamar 305');
+    }
+
+    public function test_kamar_yang_tidak_terdaftar_ditolak_pada_formulir_pemakaian(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '10', '100000', 'cash', $this->storekeeper);
+
+        $this->actingAs($this->storekeeper)
+            ->post(route('inventory.issue', $item), ['quantity' => '1', 'room_id' => 999999])
+            ->assertSessionHasErrors('room_id');
+
+        $this->assertDatabaseCount('stock_movements', 1);
+    }
 }
