@@ -54,11 +54,17 @@ class FolioJournalBackfillService
     {
         if ($entry->isReversal()) {
             $original = FolioEntry::findOrFail($entry->reversal_of_id);
-            $this->sales->postFolioReversal($entry, $original, null);
+            $this->sales->postFolioReversal($entry, $original, null, $this->journalDate($entry));
 
             return;
         }
 
-        $this->sales->postFolioEntry($entry, null);
+        $this->sales->postFolioEntry($entry, null, $this->journalDate($entry));
+    }
+
+    /** Tanggal jurnal mengikuti tanggal transaksi asal, bukan tanggal saat backfill dijalankan. */
+    private function journalDate(FolioEntry $entry): string
+    {
+        return $entry->created_at->timezone('Asia/Jakarta')->toDateString();
     }
 }

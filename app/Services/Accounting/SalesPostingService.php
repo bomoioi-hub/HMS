@@ -32,7 +32,7 @@ class SalesPostingService
     /**
      * Setiap entri folio menghasilkan satu jurnal. Entri pembalik ditangani lewat postFolioReversal.
      */
-    public function postFolioEntry(FolioEntry $entry, ?User $actor): JournalEntry
+    public function postFolioEntry(FolioEntry $entry, ?User $actor, ?string $entryDate = null): JournalEntry
     {
         $amount = Money::fromCents(Money::toCents($entry->amount));
 
@@ -50,13 +50,15 @@ class SalesPostingService
             JournalEntry::SOURCE_FOLIO_ENTRY,
             $entry->id,
             $actor,
+            null,
+            $entryDate,
         );
     }
 
     /**
      * Jurnal pembalik membalik jurnal dari entri asal, sehingga tidak bergantung pada pemetaan terkini.
      */
-    public function postFolioReversal(FolioEntry $reversal, FolioEntry $original, ?User $actor): JournalEntry
+    public function postFolioReversal(FolioEntry $reversal, FolioEntry $original, ?User $actor, ?string $entryDate = null): JournalEntry
     {
         $originalJournal = JournalEntry::query()
             ->where('source_type', JournalEntry::SOURCE_FOLIO_ENTRY)
@@ -73,6 +75,7 @@ class SalesPostingService
             JournalEntry::SOURCE_FOLIO_ENTRY,
             $reversal->id,
             $actor,
+            $entryDate,
         );
     }
 
@@ -87,6 +90,7 @@ class SalesPostingService
         string $service,
         string $tax,
         ?User $actor,
+        ?string $entryDate = null,
     ): JournalEntry {
         $total = Money::fromCents(Money::toCents($subtotal) + Money::toCents($service) + Money::toCents($tax));
 
@@ -109,6 +113,8 @@ class SalesPostingService
             JournalEntry::SOURCE_RESTAURANT_ORDER,
             $order->id,
             $actor,
+            null,
+            $entryDate,
         );
     }
 

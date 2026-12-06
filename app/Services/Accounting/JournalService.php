@@ -33,13 +33,14 @@ class JournalService
         ?int $sourceId,
         ?User $actor,
         ?JournalEntry $reversalOf = null,
+        ?string $entryDate = null,
     ): JournalEntry {
         $this->assertBalanced($lines);
 
         try {
-            return DB::transaction(function () use ($description, $lines, $sourceType, $sourceId, $actor, $reversalOf) {
+            return DB::transaction(function () use ($description, $lines, $sourceType, $sourceId, $actor, $reversalOf, $entryDate) {
                 $entry = JournalEntry::create([
-                    'entry_date' => Carbon::now('Asia/Jakarta')->toDateString(),
+                    'entry_date' => $entryDate ?? Carbon::now('Asia/Jakarta')->toDateString(),
                     'description' => mb_substr($description, 0, 255),
                     'source_type' => $sourceType,
                     'source_id' => $sourceId,
@@ -75,7 +76,7 @@ class JournalService
     /**
      * Membuat jurnal pembalik dengan membalik sisi debit dan kredit dari jurnal asal.
      */
-    public function mirror(JournalEntry $original, string $description, string $sourceType, int $sourceId, ?User $actor): JournalEntry
+    public function mirror(JournalEntry $original, string $description, string $sourceType, int $sourceId, ?User $actor, ?string $entryDate = null): JournalEntry
     {
         $lines = $original->lines->map(fn (JournalLine $line) => [
             'account_id' => $line->account_id,
@@ -83,7 +84,7 @@ class JournalService
             'credit' => Money::fromCents(Money::toCents($line->debit)),
         ])->all();
 
-        return $this->record($description, $lines, $sourceType, $sourceId, $actor, $original);
+        return $this->record($description, $lines, $sourceType, $sourceId, $actor, $original, $entryDate);
     }
 
     public function accountId(string $code): int
