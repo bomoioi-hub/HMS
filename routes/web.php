@@ -9,6 +9,7 @@ use App\Http\Controllers\Hms\HousekeepingController;
 use App\Http\Controllers\Hms\HousekeepingIssueController;
 use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RfidController;
+use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RoomController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -91,6 +92,30 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:hardware.view')->name('hardware.index');
     Route::post('/perangkat/{device}/uji', [HardwareController::class, 'test'])
         ->middleware('permission:hardware.test')->name('hardware.test');
+
+    Route::get('/restoran', [RestaurantController::class, 'index'])
+        ->middleware('permission:restaurant.view')->name('restaurant.index');
+    Route::post('/restoran/pesanan', [RestaurantController::class, 'openOrder'])
+        ->middleware('permission:restaurant.order')->name('restaurant.orders.open');
+    Route::get('/restoran/pesanan/{order}', [RestaurantController::class, 'showOrder'])
+        ->middleware('permission:restaurant.view')->name('restaurant.orders.show');
+    Route::post('/restoran/pesanan/{order}/item', [RestaurantController::class, 'addItem'])
+        ->middleware('permission:restaurant.order')->name('restaurant.orders.items.add');
+    Route::post('/restoran/pesanan/{order}/kot', [RestaurantController::class, 'sendKot'])
+        ->middleware('permission:restaurant.order')->name('restaurant.orders.kot');
+    Route::post('/restoran/pesanan/{order}/bayar', [RestaurantController::class, 'pay'])
+        ->middleware('permission:restaurant.pay')->name('restaurant.orders.pay');
+    Route::post('/restoran/pesanan/{order}/bebankan', [RestaurantController::class, 'chargeToRoom'])
+        ->middleware('permission:restaurant.pay')->name('restaurant.orders.charge');
+    Route::post('/restoran/item/{item}/batal', [RestaurantController::class, 'cancelItem'])
+        ->middleware('permission:restaurant.order')->name('restaurant.items.cancel');
+    Route::post('/restoran/item/{item}/sajikan', [RestaurantController::class, 'serveItem'])
+        ->middleware('permission:restaurant.order')->name('restaurant.items.serve');
+
+    Route::get('/dapur', [RestaurantController::class, 'kitchen'])
+        ->middleware('permission:restaurant.kot')->name('kitchen.index');
+    Route::post('/dapur/item/{item}/siap', [RestaurantController::class, 'markReady'])
+        ->middleware('permission:restaurant.kot')->name('kitchen.items.ready');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

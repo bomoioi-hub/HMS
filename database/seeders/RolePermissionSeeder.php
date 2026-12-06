@@ -40,6 +40,10 @@ class RolePermissionSeeder extends Seeder
         'reports.export' => 'Ekspor laporan',
         'audit.view' => 'Melihat jejak audit',
         'users.manage' => 'Mengelola pengguna dan peran',
+        'restaurant.view' => 'Melihat meja dan pesanan restoran',
+        'restaurant.order' => 'Membuka dan mengubah pesanan restoran',
+        'restaurant.kot' => 'Memperbarui status dapur dan bar (KOT)',
+        'restaurant.pay' => 'Menutup pembayaran restoran dan membebankan ke kamar',
     ];
 
     /** @var array<string, list<string>> */
@@ -47,6 +51,7 @@ class RolePermissionSeeder extends Seeder
         'Super Administrator' => ['*'],
         'General Manager' => ['*'],
         'Hotel Manager' => [
+            'restaurant.view', 'restaurant.order', 'restaurant.pay',
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
             'housekeeping.assign', 'housekeeping.inspect',
@@ -73,9 +78,9 @@ class RolePermissionSeeder extends Seeder
             'housekeeping.assign', 'housekeeping.inspect',
         ],
         'Housekeeping Staff' => ['rooms.view', 'rooms.update_status'],
-        'Restaurant Manager' => ['dashboard.view', 'reports.view'],
-        'Restaurant Cashier' => ['dashboard.view'],
-        'Kitchen Staff' => [],
+        'Restaurant Manager' => ['dashboard.view', 'reports.view', 'restaurant.view', 'restaurant.order', 'restaurant.kot', 'restaurant.pay'],
+        'Restaurant Cashier' => ['dashboard.view', 'restaurant.view', 'restaurant.order', 'restaurant.pay'],
+        'Kitchen Staff' => ['restaurant.view', 'restaurant.kot'],
         'Purchasing Officer' => ['dashboard.view'],
         'Storekeeper' => ['dashboard.view'],
         'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export'],
