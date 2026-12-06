@@ -62,7 +62,10 @@ class SupplierService
 
     public function pay(Supplier $supplier, string $amount, string $paymentMethod, User $actor, ?string $note = null): SupplierPayment
     {
-        $this->assertCanManage($actor);
+        // Pembayaran utang dipisahkan dari pencatatan barang: gudang mencatat penerimaan, bagian keuangan membayar.
+        if (! $actor->can('suppliers.pay')) {
+            throw new BusinessRuleException('Anda tidak berwenang membayar utang kepada pemasok.');
+        }
 
         $cents = Money::toCents($amount);
         if ($cents <= 0) {

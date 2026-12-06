@@ -25,6 +25,7 @@ class ChartOfAccountsSeeder extends Seeder
         ['code' => Account::OTHER_REVENUE, 'name' => 'Pendapatan Lain-lain', 'type' => Account::TYPE_REVENUE],
         ['code' => Account::INVENTORY, 'name' => 'Persediaan Barang', 'type' => Account::TYPE_ASSET],
         ['code' => Account::INVENTORY_EXPENSE, 'name' => 'Beban Pemakaian Persediaan', 'type' => Account::TYPE_EXPENSE],
+        ['code' => Account::INVENTORY_ADJUSTMENT, 'name' => 'Beban Selisih Stock Opname', 'type' => Account::TYPE_EXPENSE],
     ];
 
     public function run(): void

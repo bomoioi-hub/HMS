@@ -19,6 +19,8 @@ class StockMovement extends Model
     public const TYPE_LABELS = [
         self::RECEIPT => 'Penerimaan',
         self::ISSUE => 'Pemakaian',
+        'adjustment_in' => 'Koreksi masuk (opname)',
+        'adjustment_out' => 'Koreksi keluar (opname)',
     ];
 
     public $timestamps = false;

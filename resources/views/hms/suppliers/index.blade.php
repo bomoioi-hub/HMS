@@ -18,7 +18,7 @@
                             <td>{{ $row['supplier']->name }}</td>
                             <td class="text-right">{{ \App\Services\Accounting\Money::display($row['outstanding']) }}</td>
                         </tr>
-                        @can('inventory.manage')
+                        @can('suppliers.pay')
                             @if ((float) $row['outstanding'] > 0)
                                 <tr>
                                     <td colspan="3" class="pb-3">

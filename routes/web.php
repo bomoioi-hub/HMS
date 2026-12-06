@@ -125,6 +125,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             ->middleware('permission:inventory.manage')->name('receive');
         Route::post('/barang/{item}/pakai', [InventoryController::class, 'issue'])
             ->middleware('permission:inventory.manage')->name('issue');
+        Route::post('/barang/{item}/opname', [InventoryController::class, 'count'])
+            ->middleware('permission:inventory.manage')->name('count');
     });
 
     Route::prefix('pemasok')->name('suppliers.')->middleware('permission:inventory.view')->group(function () {
@@ -132,7 +134,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::post('/', [SupplierController::class, 'store'])
             ->middleware('permission:inventory.manage')->name('store');
         Route::post('/{supplier}/bayar', [SupplierController::class, 'pay'])
-            ->middleware('permission:inventory.manage')->name('pay');
+            ->middleware('permission:suppliers.pay')->name('pay');
     });
 
     Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {
