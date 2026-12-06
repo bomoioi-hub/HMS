@@ -16,6 +16,7 @@ use App\Services\Hardware\DTO\RevokeCardRequest;
 use App\Services\Hardware\Exceptions\HardwareException;
 use App\Services\Hardware\HardwareManager;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,6 +36,8 @@ use Illuminate\Support\Facades\DB;
  */
 class RfidCardService
 {
+    private const RECONCILE_CHUNK_SIZE = 100;
+
     public function __construct(
         private readonly HardwareManager $hardware,
         private readonly AuditLogger $audit,
@@ -188,27 +191,28 @@ class RfidCardService
         $completed = [];
         $manual = [];
 
+        // Diproses per potongan agar memori tetap terbatas walaupun antrean pending panjang.
         RfidCardIssuance::where('status', RfidCardIssuance::PENDING)
-            ->orderBy('id')
-            ->get()
-            ->each(function (RfidCardIssuance $issuance) use ($dryRun, &$completed, &$manual) {
-                if ($issuance->card_reference_encrypted === null) {
-                    $manual[] = $issuance->id;
+            ->chunkById(self::RECONCILE_CHUNK_SIZE, function (Collection $chunk) use ($dryRun, &$completed, &$manual) {
+                foreach ($chunk as $issuance) {
+                    if ($issuance->card_reference_encrypted === null) {
+                        $manual[] = $issuance->id;
 
-                    return;
-                }
+                        continue;
+                    }
 
-                if ($dryRun) {
-                    $completed[] = $issuance->id;
+                    if ($dryRun) {
+                        $completed[] = $issuance->id;
 
-                    return;
-                }
+                        continue;
+                    }
 
-                try {
-                    $this->completeConfirmedIssuance($issuance, reconciled: true);
-                    $completed[] = $issuance->id;
-                } catch (BusinessRuleException) {
-                    $manual[] = $issuance->id;
+                    try {
+                        $this->completeConfirmedIssuance($issuance, reconciled: true);
+                        $completed[] = $issuance->id;
+                    } catch (BusinessRuleException) {
+                        $manual[] = $issuance->id;
+                    }
                 }
             });
 
