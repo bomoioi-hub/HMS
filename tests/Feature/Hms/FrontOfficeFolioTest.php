@@ -15,6 +15,7 @@ use App\Services\Folio\FolioService;
 use App\Services\Reservations\ReservationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesHotelData;
 use Tests\TestCase;
@@ -216,5 +217,20 @@ class FrontOfficeFolioTest extends TestCase
         $this->expectExceptionMessage('Metode pembayaran');
 
         app(FolioService::class)->post($folio, 'payment', 'payment', 'Tanpa metode', '100000', $this->receptionist);
+    }
+
+    public function test_check_out_menyimpan_tanggal_keluar_aktual(): void
+    {
+        $reservation = $this->todayReservation('511');
+        app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
+        app(FolioService::class)->post($folio, 'payment', 'payment', 'Lunas', '2000000', $this->receptionist, 'cash');
+
+        app(CheckOutService::class)->checkOut($reservation->refresh(), $this->receptionist);
+
+        $this->assertSame(
+            Carbon::now('Asia/Jakarta')->toDateString(),
+            $reservation->refresh()->actual_check_out_date->toDateString(),
+        );
     }
 }

@@ -39,6 +39,8 @@ class RevenueReportController extends Controller
             'revenueDisplay' => Money::display(Money::fromCents($metrics['room_revenue_cents'])),
             'adrDisplay' => Money::display(Money::fromCents($metrics['adr_cents'])),
             'revparDisplay' => Money::display(Money::fromCents($metrics['revpar_cents'])),
+            'fbDisplay' => Money::display(Money::fromCents($metrics['fb_revenue_cents'])),
+            'totalDisplay' => Money::display(Money::fromCents($metrics['total_revenue_cents'])),
         ]);
     }
 }

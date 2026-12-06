@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Hms;
 
+use App\Models\Account;
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Services\Accounting\JournalService;
 use App\Services\Reservations\RevenueReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -109,8 +111,62 @@ class RevenueReportTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    public function test_kepulangan_lebih_awal_mengurangi_malam_terjual(): void
+    {
+        $type = $this->makeRoomType();
+        $room = $this->makeRoom($type, '306');
+
+        // Dipesan 1 sampai 5 Maret, tetapi tamu pulang pada 2 Maret: hanya malam 1 Maret yang terjual.
+        $this->stay($room, '2027-03-01', '2027-03-05', Reservation::CHECKED_OUT, 1000000, null, '2027-03-02');
+
+        $metrics = $this->report->forPeriod(
+            Carbon::parse('2027-03-01', 'Asia/Jakarta'),
+            Carbon::parse('2027-03-05', 'Asia/Jakarta'),
+        );
+
+        $this->assertSame(1, $metrics['nights_sold']);
+        $this->assertSame(100000000, $metrics['room_revenue_cents']);
+    }
+
+    public function test_kepulangan_lebih_lambat_tidak_menambah_malam_terjual(): void
+    {
+        $type = $this->makeRoomType();
+        $room = $this->makeRoom($type, '307');
+
+        // Dipesan 1 sampai 3 Maret, tamu pulang 7 Maret: hanya dua malam yang dipesan yang dihitung.
+        $this->stay($room, '2027-03-01', '2027-03-03', Reservation::CHECKED_OUT, 1000000, null, '2027-03-07');
+
+        $metrics = $this->report->forPeriod(
+            Carbon::parse('2027-03-01', 'Asia/Jakarta'),
+            Carbon::parse('2027-03-07', 'Asia/Jakarta'),
+        );
+
+        $this->assertSame(2, $metrics['nights_sold']);
+    }
+
+    public function test_pendapatan_fb_dibaca_dari_jurnal_akun_4102(): void
+    {
+        $this->seedChartOfAccounts();
+        $accountant = $this->makeUserWithRole('Accounting Manager');
+        $cash = Account::where('code', Account::CASH)->value('id');
+        $fb = Account::where('code', Account::FOOD_BEVERAGE_REVENUE)->value('id');
+
+        app(JournalService::class)->record('Penjualan restoran uji', [
+            ['account_id' => $cash, 'debit' => '150000.00', 'credit' => '0.00'],
+            ['account_id' => $fb, 'debit' => '0.00', 'credit' => '150000.00'],
+        ], null, null, $accountant, null, '2027-03-01');
+
+        $metrics = $this->report->forPeriod(
+            Carbon::parse('2027-03-01', 'Asia/Jakarta'),
+            Carbon::parse('2027-03-02', 'Asia/Jakarta'),
+        );
+
+        $this->assertSame(15000000, $metrics['fb_revenue_cents']);
+        $this->assertSame($metrics['room_revenue_cents'] + 15000000, $metrics['total_revenue_cents']);
+    }
+
     /** Membuat reservasi langsung dengan status tertentu untuk menguji perhitungan laporan. */
-    private function stay(Room $room, string $checkIn, string $checkOut, string $status, float $rate, ?string $code = null): Reservation
+    private function stay(Room $room, string $checkIn, string $checkOut, string $status, float $rate, ?string $code = null, ?string $actualCheckOut = null): Reservation
     {
         return Reservation::create([
             'code' => $code ?? 'RSV-'.strtoupper(uniqid()),
@@ -119,6 +175,7 @@ class RevenueReportTest extends TestCase
             'room_id' => $room->id,
             'check_in_date' => $checkIn,
             'check_out_date' => $checkOut,
+            'actual_check_out_date' => $actualCheckOut,
             'status' => $status,
             'rate_per_night' => $rate,
         ]);
