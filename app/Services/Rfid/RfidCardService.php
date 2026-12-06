@@ -26,17 +26,19 @@ use Illuminate\Support\Facades\DB;
  *  2. Panggil encoder. Ini operasi perangkat, tidak bisa masuk transaksi database.
  *  3. Hanya jika encoder mengonfirmasi keberhasilan, buat kartu aktif dan tandai sukses.
  *
- * Jika proses berhenti setelah tahap 2 tetapi sebelum tahap 3, permintaan tetap
- * 'pending' dan tidak pernah dianggap berhasil. Staf harus memverifikasi kartu
- * fisik lalu menindaklanjuti secara manual (lihat dokumentasi RFID).
+ * Referensi kartu dienkripsi dan disimpan pada permintaan segera setelah encoder
+ * mengonfirmasi, sebelum tahap 3. Jika proses berhenti setelah itu, permintaan
+ * dapat diselesaikan lewat reconcilePending() tanpa mengodekan ulang kartu. Jika
+ * proses berhenti sebelum referensi tersimpan, permintaan tetap 'pending' tanpa
+ * referensi, tidak pernah dianggap berhasil, dan staf harus memverifikasi kartu
+ * fisik (lihat dokumentasi RFID).
  */
 class RfidCardService
 {
     public function __construct(
         private readonly HardwareManager $hardware,
         private readonly AuditLogger $audit,
-    ) {
-    }
+    ) {}
 
     public function issue(
         Reservation $reservation,
@@ -45,9 +47,14 @@ class RfidCardService
         string $idempotencyKey,
         bool $simulateFailure = false,
     ): RfidCardIssuance {
-        // Kunci idempotensi yang sama tidak boleh mengodekan ulang kartu.
+        // Kunci idempotensi yang sama tidak boleh mengodekan ulang kartu. Jika encoder
+        // sudah mengonfirmasi tetapi penerbitan belum selesai, hanya selesaikan.
         $existing = RfidCardIssuance::where('idempotency_key', $idempotencyKey)->first();
         if ($existing) {
+            if ($existing->status === RfidCardIssuance::PENDING && $existing->card_reference_encrypted !== null) {
+                return $this->completeConfirmedIssuance($existing);
+            }
+
             return $existing;
         }
 
@@ -98,37 +105,114 @@ class RfidCardService
             return $this->markFailed($issuance, $result->message);
         }
 
-        return DB::transaction(function () use ($issuance, $reservation, $room, $result, $validFrom, $validUntil, $actor, $encoder) {
+        // Simpan referensi dahulu, di luar transaksi. Setelah titik ini kartu fisik
+        // sudah tertulis dan referensinya aman untuk rekonsiliasi.
+        $issuance->update([
+            'card_reference_encrypted' => $result->cardReference,
+            'is_simulation' => $result->isSimulation,
+        ]);
+
+        return $this->completeConfirmedIssuance($issuance);
+    }
+
+    /**
+     * Menyelesaikan penerbitan yang sudah dikonfirmasi encoder: membuat kartu aktif dan
+     * menandai permintaan sukses dalam satu transaksi. Baris dikunci dan statusnya diperiksa
+     * ulang, sehingga pemanggilan ganda atau rekonsiliasi bersamaan tidak membuat dua kartu.
+     *
+     * @throws BusinessRuleException jika referensi belum tersimpan atau reservasi sudah tidak aktif.
+     */
+    public function completeConfirmedIssuance(RfidCardIssuance $issuance, bool $reconciled = false): RfidCardIssuance
+    {
+        return DB::transaction(function () use ($issuance, $reconciled) {
+            $locked = RfidCardIssuance::whereKey($issuance->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== RfidCardIssuance::PENDING) {
+                return $locked;
+            }
+
+            $reference = $locked->card_reference_encrypted;
+            if ($reference === null) {
+                throw new BusinessRuleException('Referensi kartu belum tercatat. Verifikasi kartu fisik secara manual.');
+            }
+
+            $reservation = Reservation::findOrFail($locked->reservation_id);
+            if (! in_array($reservation->status, Reservation::BLOCKING_STATUSES, true)) {
+                throw new BusinessRuleException('Reservasi sudah tidak aktif. Kartu fisik harus diverifikasi dan dimusnahkan secara manual.');
+            }
+
+            $room = Room::findOrFail($locked->room_id);
+            [$validFrom, $validUntil] = $this->validityWindow($reservation);
+
             $card = RfidCard::create([
-                'reference_hash' => hash('sha256', $result->cardReference),
-                'reference_encrypted' => $result->cardReference,
-                'reference_masked' => '****'.substr($result->cardReference, -4),
+                'reference_hash' => hash('sha256', $reference),
+                'reference_encrypted' => $reference,
+                'reference_masked' => '****'.substr($reference, -4),
                 'status' => RfidCard::ACTIVE,
                 'reservation_id' => $reservation->id,
                 'room_id' => $room->id,
                 'access_profile' => 'guest_room',
                 'valid_from' => $validFrom,
                 'valid_until' => $validUntil,
-                'is_simulation' => $result->isSimulation,
-                'issued_by' => $actor->id,
+                'is_simulation' => $locked->is_simulation,
+                'issued_by' => $locked->performed_by,
             ]);
 
-            $issuance->update([
+            $locked->update([
                 'rfid_card_id' => $card->id,
                 'status' => RfidCardIssuance::SUCCESS,
                 'failure_reason' => null,
-                'is_simulation' => $result->isSimulation,
             ]);
 
             $this->audit->log('rfid.card_issued', $card, [
                 'room' => $room->number,
-                'device' => $encoder->name,
-                'is_simulation' => $result->isSimulation,
+                'device' => $locked->device?->name,
+                'is_simulation' => $locked->is_simulation,
                 'valid_until' => $validUntil->toIso8601String(),
+                'reconciled' => $reconciled,
             ]);
 
-            return $issuance->refresh();
+            return $locked->refresh();
         });
+    }
+
+    /**
+     * Menyelesaikan penerbitan 'pending' yang referensinya sudah tersimpan. Permintaan tanpa
+     * referensi, atau yang reservasinya sudah tidak aktif, tidak disentuh dan dilaporkan
+     * untuk verifikasi manual. Mode $dryRun hanya menghitung tanpa menulis.
+     *
+     * @return array{completed: list<int>, manual: list<int>}
+     */
+    public function reconcilePending(bool $dryRun = false): array
+    {
+        $completed = [];
+        $manual = [];
+
+        RfidCardIssuance::where('status', RfidCardIssuance::PENDING)
+            ->orderBy('id')
+            ->get()
+            ->each(function (RfidCardIssuance $issuance) use ($dryRun, &$completed, &$manual) {
+                if ($issuance->card_reference_encrypted === null) {
+                    $manual[] = $issuance->id;
+
+                    return;
+                }
+
+                if ($dryRun) {
+                    $completed[] = $issuance->id;
+
+                    return;
+                }
+
+                try {
+                    $this->completeConfirmedIssuance($issuance, reconciled: true);
+                    $completed[] = $issuance->id;
+                } catch (BusinessRuleException) {
+                    $manual[] = $issuance->id;
+                }
+            });
+
+        return ['completed' => $completed, 'manual' => $manual];
     }
 
     /**
