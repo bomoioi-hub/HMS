@@ -24,6 +24,7 @@
             @endcanany
             @can('reservations.view')
                 <a href="{{ route('reservations.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('reservations.*') ? 'bg-white/15 text-white' : '' }}">Reservasi</a>
+                <a href="{{ route('reservations.calendar') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('reservations.calendar') ? 'bg-white/15 text-white' : '' }}">Kalender Reservasi</a>
             @endcan
             @can('guests.view')
                 <a href="{{ route('guests.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('guests.*') ? 'bg-white/15 text-white' : '' }}">Tamu</a>
