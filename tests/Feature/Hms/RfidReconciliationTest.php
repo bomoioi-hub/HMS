@@ -8,6 +8,7 @@ use App\Models\RfidCardIssuance;
 use App\Services\Reservations\ReservationService;
 use App\Services\Rfid\RfidCardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesHotelData;
 use Tests\TestCase;
@@ -109,6 +110,35 @@ class RfidReconciliationTest extends TestCase
         $this->assertSame($pending->id, $issuance->id);
         $this->assertSame(RfidCardIssuance::SUCCESS, $issuance->status);
         $this->assertSame(1, RfidCard::count());
+    }
+
+    public function test_rekonsiliasi_menyelesaikan_seluruh_antrean_melewati_batas_potongan(): void
+    {
+        $now = now();
+        $rows = [];
+        for ($i = 1; $i <= 101; $i++) {
+            $rows[] = [
+                'reservation_id' => $this->reservation->id,
+                'room_id' => $this->reservation->room_id,
+                'device_id' => null,
+                'action' => 'issue',
+                'status' => RfidCardIssuance::PENDING,
+                'idempotency_key' => 'idem-rekon-batch-'.$i,
+                'is_simulation' => true,
+                'performed_by' => null,
+                'card_reference_encrypted' => Crypt::encryptString('SIM-BATCH-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT)),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        DB::table('rfid_card_issuances')->insert($rows);
+
+        $result = $this->cards->reconcilePending();
+
+        $this->assertCount(101, $result['completed']);
+        $this->assertSame([], $result['manual']);
+        $this->assertSame(101, RfidCard::count());
+        $this->assertSame(0, RfidCardIssuance::where('status', RfidCardIssuance::PENDING)->count());
     }
 
     public function test_penerbitan_pending_tanpa_referensi_tidak_disentuh(): void
