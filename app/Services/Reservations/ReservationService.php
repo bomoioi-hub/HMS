@@ -224,4 +224,33 @@ class ReservationService
             return $reservation;
         });
     }
+
+    /**
+     * Menandai reservasi yang tidak datang setelah tanggal masuk lewat. Status ini tidak menahan
+     * kamar, sehingga kamar kembali tersedia. Rekaan awal: tidak ada biaya yang dibebankan.
+     */
+    public function markNoShow(Reservation $reservation): Reservation
+    {
+        if ($reservation->status !== Reservation::CONFIRMED) {
+            throw new BusinessRuleException('Hanya reservasi terkonfirmasi yang dapat ditandai tidak datang.');
+        }
+
+        $checkIn = Carbon::parse($reservation->check_in_date->toDateString(), 'Asia/Jakarta')->startOfDay();
+        $today = Carbon::now('Asia/Jakarta')->startOfDay();
+
+        if ($checkIn->gte($today)) {
+            throw new BusinessRuleException('Reservasi belum melewati tanggal masuk dan belum dapat ditandai tidak datang.');
+        }
+
+        return DB::transaction(function () use ($reservation) {
+            $reservation->update([
+                'status' => Reservation::NO_SHOW,
+                'notes' => trim(($reservation->notes ? $reservation->notes."\n" : '').'Tidak datang sampai tanggal masuk berakhir.'),
+            ]);
+
+            $this->audit->log('reservation.no_show', $reservation);
+
+            return $reservation;
+        });
+    }
 }
