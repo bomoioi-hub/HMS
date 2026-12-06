@@ -9,6 +9,7 @@ use App\Http\Controllers\Hms\HardwareController;
 use App\Http\Controllers\Hms\HousekeepingController;
 use App\Http\Controllers\Hms\HousekeepingIssueController;
 use App\Http\Controllers\Hms\InventoryController;
+use App\Http\Controllers\Hms\PurchaseOrderController;
 use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RfidController;
@@ -127,6 +128,17 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             ->middleware('permission:inventory.manage')->name('issue');
         Route::post('/barang/{item}/opname', [InventoryController::class, 'count'])
             ->middleware('permission:inventory.manage')->name('count');
+    });
+
+    Route::prefix('pesanan-pembelian')->name('purchase-orders.')->middleware('permission:inventory.view')->group(function () {
+        Route::get('/', [PurchaseOrderController::class, 'index'])->name('index');
+        Route::get('/{order}', [PurchaseOrderController::class, 'show'])->name('show');
+        Route::post('/', [PurchaseOrderController::class, 'store'])
+            ->middleware('permission:inventory.manage')->name('store');
+        Route::post('/baris/{line}/terima', [PurchaseOrderController::class, 'receive'])
+            ->middleware('permission:inventory.manage')->name('receive');
+        Route::post('/{order}/batal', [PurchaseOrderController::class, 'cancel'])
+            ->middleware('permission:inventory.manage')->name('cancel');
     });
 
     Route::prefix('pemasok')->name('suppliers.')->middleware('permission:inventory.view')->group(function () {
