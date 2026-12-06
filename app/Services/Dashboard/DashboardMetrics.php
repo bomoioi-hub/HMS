@@ -43,12 +43,27 @@ class DashboardMetrics
         $sellableRooms = max($totalRooms - $unsellable, 0);
         $occupied = (int) ($roomCounts[Room::OCCUPIED] ?? 0);
 
-        $inHouse = Reservation::query()
+        // Satu agregasi menggantikan pemuatan seluruh baris tamu yang menginap.
+        $inHouseStats = Reservation::query()
             ->where('status', Reservation::CHECKED_IN)
-            ->get(['rate_per_night']);
+            ->selectRaw('COUNT(*) AS guests, COALESCE(SUM(rate_per_night), 0) AS revenue')
+            ->first();
 
-        $roomRevenueTonight = $inHouse->sum(fn ($r) => (float) $r->rate_per_night);
-        $inHouseCount = $inHouse->count();
+        $inHouseCount = (int) $inHouseStats->guests;
+        $roomRevenueTonight = (float) $inHouseStats->revenue;
+
+        $rfidCounts = RfidCard::query()
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $deviceStats = HardwareDevice::query()
+            ->where('is_active', true)
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw("COUNT(*) FILTER (WHERE mode = ?) AS simulation", [HardwareDevice::MODE_SIMULATION])
+            ->selectRaw("COUNT(*) FILTER (WHERE status = ?) AS offline", [HardwareDevice::STATUS_OFFLINE])
+            ->selectRaw("COUNT(*) FILTER (WHERE status = ?) AS warning", [HardwareDevice::STATUS_WARNING])
+            ->first();
 
         return [
             'date' => $today,
@@ -66,10 +81,10 @@ class DashboardMetrics
             'occupancy_rate' => $sellableRooms > 0 ? round($occupied / $sellableRooms * 100, 1) : 0.0,
             'arrivals' => Reservation::query()
                 ->where('status', Reservation::CONFIRMED)
-                ->whereDate('check_in_date', $today)->count(),
+                ->where('check_in_date', $today->toDateString())->count(),
             'departures' => Reservation::query()
                 ->where('status', Reservation::CHECKED_IN)
-                ->whereDate('check_out_date', $today)->count(),
+                ->where('check_out_date', $today->toDateString())->count(),
             'current_guests' => $inHouseCount,
             'outstanding' => app(\App\Services\Folio\FolioService::class)->outstandingTotal(),
             // Sumber: tarif reservasi tamu yang sedang menginap (belum ada folio).
@@ -77,17 +92,18 @@ class DashboardMetrics
             'adr' => $inHouseCount > 0 ? round($roomRevenueTonight / $inHouseCount, 2) : 0.0,
             'revpar' => $sellableRooms > 0 ? round($roomRevenueTonight / $sellableRooms, 2) : 0.0,
             'rfid' => [
-                'active_cards' => RfidCard::where('status', RfidCard::ACTIVE)->count(),
-                'pending_cards' => RfidCard::where('status', RfidCard::PENDING)->count(),
-                'revoked_cards' => RfidCard::where('status', RfidCard::REVOKED)->count(),
+                'active_cards' => (int) ($rfidCounts[RfidCard::ACTIVE] ?? 0),
+                'pending_cards' => (int) ($rfidCounts[RfidCard::PENDING] ?? 0),
+                'revoked_cards' => (int) ($rfidCounts[RfidCard::REVOKED] ?? 0),
                 'failed_issuances_today' => RfidCardIssuance::where('status', RfidCardIssuance::FAILED)
-                    ->whereDate('created_at', $today)->count(),
+                    ->where('created_at', '>=', $today->copy()->startOfDay())
+                    ->where('created_at', '<', $today->copy()->addDay()->startOfDay())->count(),
             ],
             'devices' => [
-                'total' => HardwareDevice::where('is_active', true)->count(),
-                'simulation' => HardwareDevice::where('mode', HardwareDevice::MODE_SIMULATION)->count(),
-                'offline' => HardwareDevice::where('status', HardwareDevice::STATUS_OFFLINE)->count(),
-                'warning' => HardwareDevice::where('status', HardwareDevice::STATUS_WARNING)->count(),
+                'total' => (int) $deviceStats->total,
+                'simulation' => (int) $deviceStats->simulation,
+                'offline' => (int) $deviceStats->offline,
+                'warning' => (int) $deviceStats->warning,
             ],
             'recent_activity' => AuditLog::query()
                 ->latest('created_at')->limit(8)->get(),
