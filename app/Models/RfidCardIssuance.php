@@ -11,7 +11,9 @@ class RfidCardIssuance extends Model
     use HasFactory;
 
     public const PENDING = 'pending';
+
     public const SUCCESS = 'success';
+
     public const FAILED = 'failed';
 
     protected $table = 'rfid_card_issuances';
@@ -27,11 +29,22 @@ class RfidCardIssuance extends Model
         'failure_reason',
         'is_simulation',
         'performed_by',
+        'card_reference_encrypted',
     ];
+
+    /**
+     * Referensi kartu tidak boleh muncul di serialisasi atau log.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['card_reference_encrypted'];
 
     protected function casts(): array
     {
-        return ['is_simulation' => 'boolean'];
+        return [
+            'is_simulation' => 'boolean',
+            'card_reference_encrypted' => 'encrypted',
+        ];
     }
 
     public function card(): BelongsTo
