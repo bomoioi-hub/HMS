@@ -8,6 +8,7 @@ use App\Http\Controllers\Hms\GuestController;
 use App\Http\Controllers\Hms\HardwareController;
 use App\Http\Controllers\Hms\HousekeepingController;
 use App\Http\Controllers\Hms\HousekeepingIssueController;
+use App\Http\Controllers\Hms\InventoryController;
 use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RfidController;
@@ -113,6 +114,17 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:restaurant.order')->name('restaurant.items.cancel');
     Route::post('/restoran/item/{item}/sajikan', [RestaurantController::class, 'serveItem'])
         ->middleware('permission:restaurant.order')->name('restaurant.items.serve');
+
+    Route::prefix('persediaan')->name('inventory.')->middleware('permission:inventory.view')->group(function () {
+        Route::get('/', [InventoryController::class, 'index'])->name('index');
+        Route::get('/barang/{item}', [InventoryController::class, 'show'])->name('show');
+        Route::post('/barang', [InventoryController::class, 'storeItem'])
+            ->middleware('permission:inventory.manage')->name('items.store');
+        Route::post('/barang/{item}/terima', [InventoryController::class, 'receive'])
+            ->middleware('permission:inventory.manage')->name('receive');
+        Route::post('/barang/{item}/pakai', [InventoryController::class, 'issue'])
+            ->middleware('permission:inventory.manage')->name('issue');
+    });
 
     Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {
         Route::get('/jurnal', [AccountingController::class, 'journal'])->name('journal');

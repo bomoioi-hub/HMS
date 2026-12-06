@@ -1,0 +1,81 @@
+@extends('layouts.hms')
+
+@section('title', 'Persediaan')
+@section('heading', 'Persediaan Barang')
+
+@section('content')
+    <div class="grid gap-6 xl:grid-cols-3">
+        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+            <h2 class="font-semibold text-[#14304F] mb-3">Saldo Persediaan</h2>
+            <table class="w-full text-sm">
+                <thead class="text-left text-xs uppercase text-slate-500">
+                    <tr><th class="py-2">Kode</th><th>Barang</th><th class="text-right">Saldo</th><th class="text-right">Biaya rata-rata (Rp)</th><th class="text-right">Nilai (Rp)</th></tr>
+                </thead>
+                <tbody>
+                    @forelse ($items as $item)
+                        <tr class="border-t border-slate-100 align-top">
+                            <td class="py-2">{{ $item->code }}</td>
+                            <td><a href="{{ route('inventory.show', $item) }}" class="text-[#14304F] underline">{{ $item->name }}</a></td>
+                            <td class="text-right">{{ number_format((float) $item->on_hand, 3, ',', '.') }} {{ $item->unit }}</td>
+                            <td class="text-right">{{ \App\Services\Accounting\Money::display($item->averageCost()) }}</td>
+                            <td class="text-right">{{ \App\Services\Accounting\Money::display($item->stock_value) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="py-4 text-slate-500">Belum ada barang persediaan.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+
+        @can('inventory.manage')
+            <section class="rounded-2xl bg-white border border-slate-200 p-5">
+                <h2 class="font-semibold text-[#14304F] mb-3">Tambah Barang</h2>
+                <form method="POST" action="{{ route('inventory.items.store') }}" class="space-y-3 text-sm">
+                    @csrf
+                    <input name="code" required maxlength="20" placeholder="Kode, mis. SAB-001" class="w-full rounded-lg border-slate-300">
+                    <input name="name" required maxlength="120" placeholder="Nama barang" class="w-full rounded-lg border-slate-300">
+                    <input name="unit" required maxlength="20" placeholder="Satuan, mis. pcs, botol" class="w-full rounded-lg border-slate-300">
+                    <button class="w-full rounded-lg bg-[#14304F] py-2 text-white">Simpan Barang</button>
+                </form>
+            </section>
+        @endcan
+    </div>
+
+    @can('inventory.manage')
+        <div class="grid gap-6 xl:grid-cols-2 mt-6">
+            @foreach ($items as $item)
+                <section class="rounded-2xl bg-white border border-slate-200 p-5">
+                    <h3 class="font-semibold text-[#14304F] mb-3">{{ $item->name }} <span class="text-xs text-slate-500">({{ $item->code }})</span></h3>
+
+                    <form method="POST" action="{{ route('inventory.receive', $item) }}" class="space-y-2 text-sm mb-4">
+                        @csrf
+                        <p class="text-xs font-medium text-slate-600">Penerimaan</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="quantity" type="number" step="0.001" min="0.001" required placeholder="Jumlah ({{ $item->unit }})" class="rounded-lg border-slate-300">
+                            <input name="total_cost" type="number" step="0.01" min="0.01" required placeholder="Total biaya (Rp)" class="rounded-lg border-slate-300">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select name="payment_method" required class="rounded-lg border-slate-300">
+                                @foreach ($paymentMethods as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="rounded-lg border-slate-300">
+                        </div>
+                        <button class="rounded-lg bg-[#14304F] px-3 py-1.5 text-white">Catat Penerimaan</button>
+                    </form>
+
+                    <form method="POST" action="{{ route('inventory.issue', $item) }}" class="space-y-2 text-sm">
+                        @csrf
+                        <p class="text-xs font-medium text-slate-600">Pemakaian</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="quantity" type="number" step="0.001" min="0.001" required placeholder="Jumlah ({{ $item->unit }})" class="rounded-lg border-slate-300">
+                            <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="rounded-lg border-slate-300">
+                        </div>
+                        <button class="rounded-lg border border-[#14304F] px-3 py-1.5 text-[#14304F]">Catat Pemakaian</button>
+                    </form>
+                </section>
+            @endforeach
+        </div>
+    @endcan
+@endsection
