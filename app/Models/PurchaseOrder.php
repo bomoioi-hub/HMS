@@ -13,6 +13,8 @@ class PurchaseOrder extends Model
 {
     public const PENDING_APPROVAL = 'pending_approval';
 
+    public const PENDING_SECOND_APPROVAL = 'pending_second_approval';
+
     public const OPEN = 'open';
 
     public const RECEIVED = 'received';
@@ -23,17 +25,25 @@ class PurchaseOrder extends Model
 
     public const STATUS_LABELS = [
         self::PENDING_APPROVAL => 'Menunggu persetujuan',
+        self::PENDING_SECOND_APPROVAL => 'Menunggu persetujuan tingkat kedua',
         self::OPEN => 'Disetujui, terbuka',
         self::RECEIVED => 'Diterima',
         self::REJECTED => 'Ditolak',
         self::CANCELLED => 'Dibatalkan',
     ];
 
-    protected $fillable = ['number', 'supplier_id', 'status', 'note', 'created_by', 'approved_by', 'approved_at', 'decision_note'];
+    protected $fillable = [
+        'number', 'supplier_id', 'status', 'estimated_total', 'note', 'created_by',
+        'first_approved_by', 'first_approved_at', 'approved_by', 'approved_at', 'decision_note',
+    ];
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime'];
+        return [
+            'estimated_total' => 'decimal:2',
+            'first_approved_at' => 'datetime',
+            'approved_at' => 'datetime',
+        ];
     }
 
     public function statusLabel(): string
@@ -44,6 +54,11 @@ class PurchaseOrder extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function firstApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'first_approved_by');
     }
 
     public function supplier(): BelongsTo

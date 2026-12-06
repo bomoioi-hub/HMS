@@ -8,6 +8,10 @@
         <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
             <div class="text-sm text-slate-600">
                 <p>Status: <span class="font-semibold">{{ $order->statusLabel() }}</span></p>
+                <p>Estimasi nilai: Rp {{ \App\Services\Accounting\Money::display($order->estimated_total) }}</p>
+                @if ($order->first_approved_at)
+                    <p>Persetujuan tingkat pertama {{ $order->first_approved_at->timezone('Asia/Jakarta')->format('d-m-Y H:i') }} oleh {{ $order->firstApprover?->name ?? 'Sistem' }}</p>
+                @endif
                 @if ($order->approved_at)
                     <p>Diputuskan {{ $order->approved_at->timezone('Asia/Jakarta')->format('d-m-Y H:i') }} oleh {{ $order->approver?->name ?? 'Sistem' }}</p>
                 @endif
@@ -16,21 +20,26 @@
                 @endif
             </div>
             <div class="flex flex-wrap gap-2">
-                @can('purchasing.approve')
-                    @if ($order->status === \App\Models\PurchaseOrder::PENDING_APPROVAL)
-                        <form method="POST" action="{{ route('purchase-orders.approve', $order) }}">
-                            @csrf
-                            <button class="rounded-lg bg-emerald-700 text-white px-3 py-1 text-sm">Setujui</button>
-                        </form>
-                        <form method="POST" action="{{ route('purchase-orders.reject', $order) }}" class="flex gap-2">
-                            @csrf
-                            <input name="decision_note" maxlength="255" required placeholder="Alasan penolakan" class="rounded-lg border-slate-300 text-sm">
-                            <button class="rounded-lg border border-red-300 text-red-700 px-3 py-1 text-sm">Tolak</button>
-                        </form>
-                    @endif
-                @endcan
+                @php
+                    $requiredPermission = match ($order->status) {
+                        \App\Models\PurchaseOrder::PENDING_APPROVAL => 'purchasing.approve',
+                        \App\Models\PurchaseOrder::PENDING_SECOND_APPROVAL => 'purchasing.approve_high',
+                        default => null,
+                    };
+                @endphp
+                @if ($requiredPermission && auth()->user()->can($requiredPermission))
+                    <form method="POST" action="{{ route('purchase-orders.approve', $order) }}">
+                        @csrf
+                        <button class="rounded-lg bg-emerald-700 text-white px-3 py-1 text-sm">Setujui</button>
+                    </form>
+                    <form method="POST" action="{{ route('purchase-orders.reject', $order) }}" class="flex gap-2">
+                        @csrf
+                        <input name="decision_note" maxlength="255" required placeholder="Alasan penolakan" class="rounded-lg border-slate-300 text-sm">
+                        <button class="rounded-lg border border-red-300 text-red-700 px-3 py-1 text-sm">Tolak</button>
+                    </form>
+                @endif
                 @can('inventory.manage')
-                    @if (in_array($order->status, [\App\Models\PurchaseOrder::PENDING_APPROVAL, \App\Models\PurchaseOrder::OPEN], true))
+                    @if (in_array($order->status, [\App\Models\PurchaseOrder::PENDING_APPROVAL, \App\Models\PurchaseOrder::PENDING_SECOND_APPROVAL, \App\Models\PurchaseOrder::OPEN], true))
                         <form method="POST" action="{{ route('purchase-orders.cancel', $order) }}">
                             @csrf
                             <button class="rounded-lg border border-red-300 text-red-700 px-3 py-1 text-sm">Batalkan pesanan</button>

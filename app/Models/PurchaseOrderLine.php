@@ -17,12 +17,13 @@ class PurchaseOrderLine extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['purchase_order_id', 'inventory_item_id', 'ordered_quantity', 'received_quantity'];
+    protected $fillable = ['purchase_order_id', 'inventory_item_id', 'ordered_quantity', 'estimated_unit_cost', 'received_quantity'];
 
     protected function casts(): array
     {
         return [
             'ordered_quantity' => 'decimal:3',
+            'estimated_unit_cost' => 'decimal:2',
             'received_quantity' => 'decimal:3',
         ];
     }

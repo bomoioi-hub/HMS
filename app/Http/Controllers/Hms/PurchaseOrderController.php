@@ -40,6 +40,7 @@ class PurchaseOrderController extends Controller
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.item_id' => ['nullable', 'integer', 'exists:inventory_items,id'],
             'lines.*.quantity' => ['nullable', 'numeric', 'gt:0', 'max:999999999'],
+            'lines.*.unit_cost' => ['nullable', 'numeric', 'gte:0', 'max:999999999999'],
         ]);
 
         $lines = collect($validated['lines'])
@@ -47,6 +48,7 @@ class PurchaseOrderController extends Controller
             ->map(fn (array $line) => [
                 'item' => InventoryItem::findOrFail($line['item_id']),
                 'quantity' => (string) $line['quantity'],
+                'unit_cost' => isset($line['unit_cost']) && $line['unit_cost'] !== '' ? (string) $line['unit_cost'] : null,
             ])
             ->values()
             ->all();
@@ -91,12 +93,16 @@ class PurchaseOrderController extends Controller
     public function approve(Request $request, PurchaseOrder $order, PurchaseOrderService $orders): RedirectResponse
     {
         try {
-            $orders->approve($order, $request->user());
+            $approved = $orders->approve($order, $request->user());
         } catch (BusinessRuleException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Pesanan disetujui dan dapat diterima sesuai jumlah pesanan.');
+        $message = $approved->status === PurchaseOrder::PENDING_SECOND_APPROVAL
+            ? 'Persetujuan tingkat pertama dicatat. Pesanan memerlukan persetujuan tingkat kedua.'
+            : 'Pesanan disetujui dan dapat diterima sesuai jumlah pesanan.';
+
+        return back()->with('success', $message);
     }
 
     public function reject(Request $request, PurchaseOrder $order, PurchaseOrderService $orders): RedirectResponse

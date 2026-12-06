@@ -9,6 +9,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Models\User;
 use App\Services\Inventory\InventoryService;
 use App\Services\Inventory\PurchaseOrderService;
 use App\Services\Inventory\SupplierService;
@@ -303,5 +304,122 @@ class PurchaseOrderTest extends TestCase
             ->assertSessionHasErrors('decision_note');
 
         $this->assertSame(PurchaseOrder::PENDING_APPROVAL, $order->refresh()->status);
+    }
+
+    /** Pesanan dengan estimasi harga per barang, untuk menguji ambang persetujuan tingkat kedua. */
+    private function pricedOrder(string $quantity, string $unitCost, ?User $creator = null): PurchaseOrder
+    {
+        return $this->orders->create(
+            $this->supplier(),
+            [['item' => $this->item('SAB-'.strtoupper(uniqid())), 'quantity' => $quantity, 'unit_cost' => $unitCost]],
+            $creator ?? $this->storekeeper,
+        );
+    }
+
+    public function test_estimasi_nilai_dihitung_dari_jumlah_dan_harga_per_barang(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+
+        $order = $this->orders->create($this->supplier(), [
+            ['item' => $this->item('SAB-001'), 'quantity' => '2.5', 'unit_cost' => '40000'],
+            ['item' => $this->item('SAB-002'), 'quantity' => '3', 'unit_cost' => '10000.50'],
+        ], $this->storekeeper);
+
+        $this->assertSame('130001.50', $order->estimated_total);
+    }
+
+    public function test_ambang_aktif_mewajibkan_harga_estimasi_pada_setiap_baris(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->orders->create($this->supplier(), [['item' => $this->item('SAB-001'), 'quantity' => '2']], $this->storekeeper);
+    }
+
+    public function test_pesanan_di_bawah_ambang_cukup_satu_tingkat_persetujuan(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+        $order = $this->pricedOrder('2', '100000');
+
+        $approved = $this->orders->approve($order, $this->manager);
+
+        $this->assertSame(PurchaseOrder::OPEN, $approved->status);
+    }
+
+    public function test_pesanan_di_atas_ambang_menunggu_persetujuan_tingkat_kedua(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+        $order = $this->pricedOrder('5', '200000');
+
+        $afterFirst = $this->orders->approve($order, $this->manager);
+        $this->assertSame(PurchaseOrder::PENDING_SECOND_APPROVAL, $afterFirst->status);
+        $this->assertSame($this->manager->id, $afterFirst->first_approved_by);
+
+        $generalManager = $this->makeUserWithRole('General Manager');
+        $afterSecond = $this->orders->approve($afterFirst, $generalManager);
+
+        $this->assertSame(PurchaseOrder::OPEN, $afterSecond->status);
+        $this->assertSame($generalManager->id, $afterSecond->approved_by);
+    }
+
+    public function test_persetujuan_tingkat_kedua_memerlukan_izin_tingkat_kedua(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+        $order = $this->orders->approve($this->pricedOrder('5', '200000'), $this->manager);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->orders->approve($order, $this->makeUserWithRole('Hotel Manager'));
+    }
+
+    public function test_pemberi_persetujuan_tingkat_pertama_tidak_boleh_menyetujui_tingkat_kedua(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+        $generalManager = $this->makeUserWithRole('General Manager');
+        $order = $this->orders->approve($this->pricedOrder('5', '200000'), $generalManager);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('berbeda dari persetujuan tingkat pertama');
+        $this->orders->approve($order, $generalManager);
+    }
+
+    public function test_pembuat_pesanan_tidak_boleh_menyetujui_tingkat_kedua(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+        $generalManager = $this->makeUserWithRole('General Manager');
+        $order = $this->orders->approve($this->pricedOrder('5', '200000', $generalManager), $this->manager);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('pembuatnya sendiri');
+        $this->orders->approve($order, $generalManager);
+    }
+
+    public function test_penolakan_tingkat_kedua_menutup_pesanan(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+        $order = $this->orders->approve($this->pricedOrder('5', '200000'), $this->manager);
+
+        $rejected = $this->orders->reject($order, $this->makeUserWithRole('General Manager'), 'Di luar anggaran tahunan');
+
+        $this->assertSame(PurchaseOrder::REJECTED, $rejected->status);
+        $this->assertSame('Di luar anggaran tahunan', $rejected->decision_note);
+    }
+
+    public function test_pesanan_menunggu_tingkat_kedua_masih_dapat_dibatalkan(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => '1000000']);
+        $order = $this->orders->approve($this->pricedOrder('5', '200000'), $this->manager);
+
+        $cancelled = $this->orders->cancel($order, $this->storekeeper);
+
+        $this->assertSame(PurchaseOrder::CANCELLED, $cancelled->status);
+    }
+
+    public function test_tanpa_ambang_satu_tingkat_dan_harga_estimasi_opsional(): void
+    {
+        config(['hms.purchasing.second_approval_threshold' => null]);
+
+        $order = $this->orders->approve($this->pendingOrder($this->supplier(), ['SAB-001' => '3']), $this->manager);
+
+        $this->assertSame(PurchaseOrder::OPEN, $order->status);
     }
 }
