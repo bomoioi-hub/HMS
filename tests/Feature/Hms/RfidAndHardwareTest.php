@@ -3,7 +3,6 @@
 namespace Tests\Feature\Hms;
 
 use App\Exceptions\BusinessRuleException;
-use App\Models\HardwareDevice;
 use App\Models\HardwareVendor;
 use App\Models\Reservation;
 use App\Models\RfidCard;
@@ -22,7 +21,9 @@ class RfidAndHardwareTest extends TestCase
     use RefreshDatabase;
 
     private RfidCardService $cards;
+
     private HardwareManager $hardware;
+
     private Reservation $reservation;
 
     protected function setUp(): void
@@ -200,5 +201,21 @@ class RfidAndHardwareTest extends TestCase
             $this->makeUserWithRole('Receptionist'),
             'idem-batal-1',
         );
+    }
+
+    public function test_uji_koneksi_perangkat_dibatasi_frekuensinya(): void
+    {
+        $device = $this->makeEncoder(true);
+        $manager = $this->makeUserWithRole('Hardware Administrator');
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->actingAs($manager)
+                ->post(route('hardware.test', $device))
+                ->assertRedirect();
+        }
+
+        $this->actingAs($manager)
+            ->post(route('hardware.test', $device))
+            ->assertStatus(429);
     }
 }
