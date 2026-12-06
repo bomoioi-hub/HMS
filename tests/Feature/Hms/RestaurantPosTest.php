@@ -242,5 +242,13 @@ class RestaurantPosTest extends TestCase
         $this->assertSame('13000.00', (string) $order->service_amount);
         $this->assertSame('14300.00', (string) $order->tax_amount);
         $this->assertSame('157300.00', $this->pos->total($order));
+        // Tarif service charge yang dipakai disimpan agar nominalnya dapat diverifikasi saat backfill.
+        $this->assertSame(
+            TaxRate::query()
+                ->whereHas('category', fn ($q) => $q->where('code', TaxCategory::SERVICE_CHARGE))
+                ->where('rate_percent', 10)
+                ->value('id'),
+            $order->service_tax_rate_id,
+        );
     }
 }

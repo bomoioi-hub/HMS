@@ -28,7 +28,7 @@ class RestaurantOrder extends Model
 
     protected $fillable = [
         'code', 'restaurant_table_id', 'guest_name', 'reservation_id', 'status',
-        'payment_method', 'created_by', 'closed_at', 'service_amount', 'tax_amount', 'tax_rate_id',
+        'payment_method', 'created_by', 'closed_at', 'service_amount', 'tax_amount', 'tax_rate_id', 'service_tax_rate_id',
     ];
 
     protected function casts(): array
