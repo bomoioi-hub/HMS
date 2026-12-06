@@ -37,6 +37,9 @@ class RestaurantPosTest extends TestCase
         $this->waiter = $this->makeUserWithRole('Restaurant Manager');
         $this->cashier = $this->makeUserWithRole('Restaurant Cashier');
         $this->chef = $this->makeUserWithRole('Kitchen Staff');
+        $this->seedTaxCategories();
+        $this->makeTaxRate(\App\Models\TaxCategory::FOOD_BEVERAGE, '10');
+        $this->makeTaxRate(\App\Models\TaxCategory::HOTEL, '0');
 
         $category = MenuCategory::create(['name' => 'Uji '.uniqid(), 'sort_order' => 1, 'is_active' => true]);
         $this->nasiGoreng = MenuItem::create([
@@ -166,11 +169,17 @@ class RestaurantPosTest extends TestCase
 
         $this->assertSame(RestaurantOrder::STATUS_CHARGED_TO_ROOM, $order->refresh()->status);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
-        $this->assertSame('2130000.00', $folio->balance());
+        // Kamar 2.000.000 + biaya restoran 130.000 + PBJT makanan dan minuman 10% (13.000).
+        $this->assertSame('2143000.00', $folio->balance());
         $this->assertTrue($folio->entries()
             ->where('type', 'charge')
             ->where('category', 'restaurant')
             ->where('amount', '130000.00')
+            ->exists());
+        $this->assertTrue($folio->entries()
+            ->where('type', 'charge')
+            ->where('category', 'pbjt_makanan_minuman')
+            ->where('amount', '13000.00')
             ->exists());
     }
 

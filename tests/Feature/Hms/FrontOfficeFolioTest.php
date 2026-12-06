@@ -30,6 +30,9 @@ class FrontOfficeFolioTest extends TestCase
         parent::setUp();
         $this->seedRolesAndPermissions();
         $this->receptionist = $this->makeUserWithRole('Receptionist');
+        $this->seedTaxCategories();
+        // Tarif 0% menjaga angka folio uji tetap sederhana. Perhitungan 10% diuji di TaxTest.
+        $this->makeTaxRate(\App\Models\TaxCategory::HOTEL, '0');
     }
 
     /** Reservasi aktif untuk hari ini (2 malam, tarif 1.000.000). */

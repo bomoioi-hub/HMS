@@ -7,7 +7,9 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Models\TaxCategory;
 use App\Services\Housekeeping\RoomStatusService;
+use App\Services\Tax\TaxService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +19,7 @@ class CheckInService
         private readonly FolioService $folios,
         private readonly RoomStatusService $rooms,
         private readonly AuditLogger $audit,
+        private readonly TaxService $tax,
     ) {
     }
 
@@ -55,16 +58,21 @@ class CheckInService
                 );
             }
 
+            // Tarif PBJT wajib tersedia sebelum kamar diubah. Tanpa tarif, check-in ditolak
+            // agar biaya pajak tidak dibukukan dengan angka yang belum ditetapkan.
+            $nights = $reservation->nights();
+            $roomCharge = $reservation->totalRoomCharge();
+            $taxRate = (float) $roomCharge > 0
+                ? $this->tax->requireRate(TaxCategory::HOTEL, config('hms.tax_region'), Carbon::now('Asia/Jakarta'))
+                : null;
+
             $this->rooms->transition($room, Room::OCCUPIED, $actor, 'Check-in '.$reservation->code);
 
             $reservation->update(['status' => Reservation::CHECKED_IN]);
 
             $folio = $this->folios->openFor($reservation);
 
-            $nights = $reservation->nights();
-            $roomCharge = $reservation->totalRoomCharge();
-
-            if ((float) $roomCharge > 0) {
+            if ($taxRate) {
                 $this->folios->post(
                     $folio,
                     'charge',
@@ -73,6 +81,20 @@ class CheckInService
                     $roomCharge,
                     $actor,
                 );
+
+                $roomTax = $this->tax->calculate($roomCharge, $taxRate);
+
+                // Tarif 0% tidak membuat entri pajak, karena folio menolak nominal nol.
+                if ((float) $roomTax > 0) {
+                    $this->folios->post(
+                        $folio,
+                        'charge',
+                        TaxCategory::HOTEL,
+                        'PBJT Jasa Perhotelan '.$taxRate->rate_percent.'% atas sewa kamar',
+                        $roomTax,
+                        $actor,
+                    );
+                }
             }
 
             if ((float) $reservation->deposit_amount > 0) {

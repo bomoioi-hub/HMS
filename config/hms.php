@@ -20,6 +20,9 @@ return [
 
     'timezone' => 'Asia/Jakarta',
 
+    // Wilayah pemungut PBJT. Tarif dicari berdasarkan nama wilayah ini.
+    'tax_region' => env('HMS_TAX_REGION', 'Kota Medan'),
+
     // Hanya Hardware Administrator yang boleh menjalankan mode live.
     // Mode simulasi selalu tersedia tanpa perangkat fisik.
     'allow_live_hardware' => env('HMS_ALLOW_LIVE_HARDWARE', false),

@@ -10,9 +10,12 @@ use App\Models\Reservation;
 use App\Models\RestaurantOrder;
 use App\Models\RestaurantOrderItem;
 use App\Models\RestaurantTable;
+use App\Models\TaxCategory;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Folio\FolioService;
+use App\Services\Tax\TaxService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,6 +28,7 @@ class RestaurantOrderService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly FolioService $folios,
+        private readonly TaxService $tax,
     ) {
     }
 
@@ -182,6 +186,12 @@ class RestaurantOrderService
         return $item->refresh();
     }
 
+    /** Total yang dibayar tamu: subtotal item ditambah PBJT yang sudah ditetapkan. */
+    public function total(RestaurantOrder $order): string
+    {
+        return number_format((float) $this->subtotal($order) + (float) $order->tax_amount, 2, '.', '');
+    }
+
     public function subtotal(RestaurantOrder $order): string
     {
         $sum = $order->items()
@@ -198,16 +208,22 @@ class RestaurantOrderService
         $this->assertOpen($order);
         $this->assertReadyToClose($order, $method);
 
-        return DB::transaction(function () use ($order, $method, $actor) {
+        $taxRate = $this->tax->requireRate(TaxCategory::FOOD_BEVERAGE, config('hms.tax_region'), Carbon::now('Asia/Jakarta'));
+        $tax = $this->tax->calculate($this->subtotal($order), $taxRate);
+
+        return DB::transaction(function () use ($order, $method, $actor, $taxRate, $tax) {
             $order->update([
                 'status' => RestaurantOrder::STATUS_PAID,
                 'payment_method' => $method,
+                'tax_rate_id' => $taxRate->id,
+                'tax_amount' => $tax,
                 'closed_at' => now(),
             ]);
             $this->releaseTable($order);
 
             $this->audit->log('restaurant.order_paid', $order, [
-                'total' => $this->subtotal($order),
+                'subtotal' => $this->subtotal($order),
+                'pbjt' => $tax,
                 'method' => $method,
                 'by' => $actor->name,
             ]);
@@ -234,27 +250,36 @@ class RestaurantOrderService
             throw new BusinessRuleException('Folio tamu tidak tersedia.');
         }
 
-        return DB::transaction(function () use ($order, $reservation, $folio, $actor) {
-            $total = $this->subtotal($order);
+        $taxRate = $this->tax->requireRate(TaxCategory::FOOD_BEVERAGE, config('hms.tax_region'), Carbon::now('Asia/Jakarta'));
+        $subtotal = $this->subtotal($order);
+        $tax = $this->tax->calculate($subtotal, $taxRate);
 
-            $this->folios->post(
-                $folio,
-                'charge',
-                'restaurant',
-                'Pesanan restoran '.$order->code,
-                $total,
-                $actor,
-            );
+        return DB::transaction(function () use ($order, $reservation, $folio, $actor, $taxRate, $subtotal, $tax) {
+            $this->folios->post($folio, 'charge', 'restaurant', 'Pesanan restoran '.$order->code, $subtotal, $actor);
+
+            if ((float) $tax > 0) {
+                $this->folios->post(
+                    $folio,
+                    'charge',
+                    TaxCategory::FOOD_BEVERAGE,
+                    'PBJT Makanan dan/atau Minuman '.$taxRate->rate_percent.'% — '.$order->code,
+                    $tax,
+                    $actor,
+                );
+            }
 
             $order->update([
                 'status' => RestaurantOrder::STATUS_CHARGED_TO_ROOM,
                 'reservation_id' => $reservation->id,
+                'tax_rate_id' => $taxRate->id,
+                'tax_amount' => $tax,
                 'closed_at' => now(),
             ]);
             $this->releaseTable($order);
 
             $this->audit->log('restaurant.order_charged_to_room', $order, [
-                'total' => $total,
+                'subtotal' => $subtotal,
+                'pbjt' => $tax,
                 'by' => $actor->name,
             ]);
 

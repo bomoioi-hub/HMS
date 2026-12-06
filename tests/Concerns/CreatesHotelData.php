@@ -9,6 +9,9 @@ use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\TaxCategorySeeder;
+use App\Models\TaxCategory;
+use App\Services\Tax\TaxService;
 use Illuminate\Support\Str;
 
 trait CreatesHotelData
@@ -16,6 +19,25 @@ trait CreatesHotelData
     protected function seedRolesAndPermissions(): void
     {
         $this->seed(RolePermissionSeeder::class);
+    }
+
+    protected function seedTaxCategories(): void
+    {
+        $this->seed(TaxCategorySeeder::class);
+    }
+
+    /** Tarif uji untuk wilayah konfigurasi, dicatat oleh akun Accounting Manager. */
+    protected function makeTaxRate(string $categoryCode, string $percent, string $from = '2020-01-01', ?string $to = null): void
+    {
+        app(TaxService::class)->createRate(
+            TaxCategory::where('code', $categoryCode)->firstOrFail(),
+            config('hms.tax_region'),
+            $percent,
+            $from,
+            $to,
+            'Perda uji (data pengujian)',
+            $this->makeUserWithRole('Accounting Manager'),
+        );
     }
 
     protected function makeUserWithRole(string $role): User
