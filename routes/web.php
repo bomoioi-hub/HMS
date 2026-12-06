@@ -75,25 +75,25 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:reservations.cancel')->name('reservations.cancel');
 
     Route::post('/reservasi/{reservation}/check-in', [FrontOfficeController::class, 'checkIn'])
-        ->middleware('permission:frontoffice.checkin')->name('reservations.checkin');
+        ->middleware(['permission:frontoffice.checkin', 'throttle:30,1'])->name('reservations.checkin');
     Route::post('/reservasi/{reservation}/check-out', [FrontOfficeController::class, 'checkOut'])
-        ->middleware('permission:frontoffice.checkout')->name('reservations.checkout');
+        ->middleware(['permission:frontoffice.checkout', 'throttle:30,1'])->name('reservations.checkout');
 
     Route::get('/reservasi/{reservation}/folio', [FolioController::class, 'show'])
         ->middleware('permission:folio.view')->name('folio.show');
     Route::post('/reservasi/{reservation}/folio', [FolioController::class, 'post'])
-        ->middleware('permission:folio.post')->name('folio.post');
+        ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.post');
     Route::post('/folio/entri/{entry}/balik', [FolioController::class, 'reverse'])
-        ->middleware('permission:folio.post')->name('folio.reverse');
+        ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.reverse');
 
     Route::get('/rfid', [RfidController::class, 'index'])
         ->middleware('permission:rfid.view')->name('rfid.index');
     Route::get('/rfid/terbitkan', [RfidController::class, 'create'])
         ->middleware('permission:rfid.issue')->name('rfid.create');
     Route::post('/rfid/terbitkan', [RfidController::class, 'store'])
-        ->middleware('permission:rfid.issue')->name('rfid.store');
+        ->middleware(['permission:rfid.issue', 'throttle:30,1'])->name('rfid.store');
     Route::post('/rfid/{card}/cabut', [RfidController::class, 'revoke'])
-        ->middleware('permission:rfid.revoke')->name('rfid.revoke');
+        ->middleware(['permission:rfid.revoke', 'throttle:30,1'])->name('rfid.revoke');
 
     Route::get('/perangkat', [HardwareController::class, 'index'])
         ->middleware('permission:hardware.view')->name('hardware.index');
@@ -112,9 +112,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::post('/restoran/pesanan/{order}/kot', [RestaurantController::class, 'sendKot'])
         ->middleware('permission:restaurant.order')->name('restaurant.orders.kot');
     Route::post('/restoran/pesanan/{order}/bayar', [RestaurantController::class, 'pay'])
-        ->middleware('permission:restaurant.pay')->name('restaurant.orders.pay');
+        ->middleware(['permission:restaurant.pay', 'throttle:30,1'])->name('restaurant.orders.pay');
     Route::post('/restoran/pesanan/{order}/bebankan', [RestaurantController::class, 'chargeToRoom'])
-        ->middleware('permission:restaurant.pay')->name('restaurant.orders.charge');
+        ->middleware(['permission:restaurant.pay', 'throttle:30,1'])->name('restaurant.orders.charge');
     Route::post('/restoran/item/{item}/batal', [RestaurantController::class, 'cancelItem'])
         ->middleware('permission:restaurant.order')->name('restaurant.items.cancel');
     Route::post('/restoran/item/{item}/sajikan', [RestaurantController::class, 'serveItem'])
@@ -154,7 +154,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::post('/', [SupplierController::class, 'store'])
             ->middleware('permission:inventory.manage')->name('store');
         Route::post('/{supplier}/bayar', [SupplierController::class, 'pay'])
-            ->middleware('permission:suppliers.pay')->name('pay');
+            ->middleware(['permission:suppliers.pay', 'throttle:30,1'])->name('pay');
     });
 
     Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {
