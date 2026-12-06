@@ -16,7 +16,7 @@
                         <tr class="border-t border-slate-100">
                             <td class="py-2">{{ $order->number }}</td>
                             <td>{{ $order->supplier->name }}</td>
-                            <td>{{ ucfirst($order->status) }}</td>
+                            <td>{{ $order->statusLabel() }}</td>
                             <td class="text-right"><a href="{{ route('purchase-orders.show', $order) }}" class="text-[#14304F] underline">Buka</a></td>
                         </tr>
                     @empty

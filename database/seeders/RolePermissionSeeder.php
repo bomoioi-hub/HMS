@@ -50,6 +50,7 @@ class RolePermissionSeeder extends Seeder
         'inventory.view' => 'Melihat persediaan dan riwayat pergerakan',
         'inventory.manage' => 'Mencatat penerimaan, pemakaian, dan stock opname persediaan',
         'suppliers.pay' => 'Membayar utang kepada pemasok',
+        'purchasing.approve' => 'Menyetujui atau menolak pesanan pembelian',
     ];
 
     /** @var array<string, list<string>> */
@@ -57,7 +58,7 @@ class RolePermissionSeeder extends Seeder
         'Super Administrator' => ['*'],
         'General Manager' => ['*'],
         'Hotel Manager' => [
-            'restaurant.view', 'restaurant.order', 'restaurant.pay', 'tax.view',
+            'restaurant.view', 'restaurant.order', 'restaurant.pay', 'tax.view', 'purchasing.approve',
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
             'housekeeping.assign', 'housekeeping.inspect',
@@ -89,7 +90,7 @@ class RolePermissionSeeder extends Seeder
         'Kitchen Staff' => ['restaurant.view', 'restaurant.kot'],
         'Purchasing Officer' => ['dashboard.view', 'inventory.view', 'inventory.manage'],
         'Storekeeper' => ['dashboard.view', 'inventory.view', 'inventory.manage'],
-        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure', 'accounting.view', 'inventory.view', 'suppliers.pay'],
+        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure', 'accounting.view', 'inventory.view', 'suppliers.pay', 'purchasing.approve'],
         'Accountant' => ['reports.view', 'tax.view', 'accounting.view', 'inventory.view', 'suppliers.pay'],
         'Finance Staff' => ['reports.view'],
         'Internal Auditor' => [
