@@ -7,11 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\HousekeepingTask;
 use App\Models\InspectionPhoto;
 use App\Models\LostItem;
-use App\Models\RoomIssue;
 use App\Models\Room;
+use App\Models\RoomIssue;
 use App\Models\User;
 use App\Services\Housekeeping\HousekeepingTaskService;
 use App\Services\Housekeeping\InspectionService;
+use App\Services\Housekeeping\RoomSupplyService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,6 +88,17 @@ class HousekeepingController extends Controller
         }
 
         return back()->with('success', 'Pembersihan kamar '.$task->room->number.' dimulai.');
+    }
+
+    public function recordSupplies(Request $request, HousekeepingTask $task, RoomSupplyService $service): RedirectResponse
+    {
+        try {
+            $lines = $service->recordCleaningSupplies($task, $request->user());
+        } catch (BusinessRuleException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Pemakaian linen kamar '.$task->room->number.' tercatat untuk '.$lines.' jenis barang.');
     }
 
     public function finish(Request $request, HousekeepingTask $task, HousekeepingTaskService $service): RedirectResponse

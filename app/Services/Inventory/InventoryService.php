@@ -118,6 +118,20 @@ class InventoryService
     {
         $this->assertCanManage($actor);
 
+        return $this->postIssue($item, $quantity, $actor, $note, $room);
+    }
+
+    /**
+     * Pemakaian linen atau perlengkapan oleh staf housekeeping saat membersihkan kamar. Izin
+     * inventory.manage tidak diperlukan, sehingga pemanggil wajib memeriksa hak atas tugasnya.
+     */
+    public function issueForCleaning(InventoryItem $item, string $quantity, User $actor, Room $room, string $note): StockMovement
+    {
+        return $this->postIssue($item, $quantity, $actor, $note, $room);
+    }
+
+    private function postIssue(InventoryItem $item, string $quantity, User $actor, ?string $note, ?Room $room): StockMovement
+    {
         $quantityMilli = $this->positiveMilli($quantity);
 
         return DB::transaction(function () use ($item, $quantityMilli, $note, $actor, $room) {

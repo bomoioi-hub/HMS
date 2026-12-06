@@ -43,6 +43,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:rooms.update_status')->name('housekeeping.start');
     Route::post('/housekeeping/tugas/{task}/selesai', [HousekeepingController::class, 'finish'])
         ->middleware('permission:rooms.update_status')->name('housekeeping.finish');
+    Route::post('/housekeeping/tugas/{task}/linen', [HousekeepingController::class, 'recordSupplies'])
+        ->middleware('permission:rooms.update_status')->name('housekeeping.supplies');
     Route::get('/housekeeping/tugas/{task}/inspeksi', [HousekeepingController::class, 'inspectForm'])
         ->middleware('permission:housekeeping.inspect')->name('housekeeping.inspect');
     Route::post('/housekeeping/tugas/{task}/inspeksi', [HousekeepingController::class, 'inspect'])

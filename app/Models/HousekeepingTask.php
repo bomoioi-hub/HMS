@@ -9,9 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HousekeepingTask extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_IN_PROGRESS = 'in_progress';
+
     public const STATUS_AWAITING_INSPECTION = 'awaiting_inspection';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     /** Tugas yang masih membutuhkan tindakan, dijaga unik per kamar oleh indeks basis data. */
@@ -36,6 +40,7 @@ class HousekeepingTask extends Model
         'started_at',
         'cleaned_at',
         'completed_at',
+        'supplies_recorded_at',
     ];
 
     protected function casts(): array
