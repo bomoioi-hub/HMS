@@ -4,6 +4,9 @@
 @section('heading', 'Persediaan Barang')
 
 @section('content')
+    <div class="mb-4 flex justify-end">
+        <a href="{{ route('inventory.linen.index') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Kebutuhan linen per tipe kamar</a>
+    </div>
     <div class="grid gap-6 xl:grid-cols-3">
         <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
             <h2 class="font-semibold text-[#14304F] mb-3">Saldo Persediaan</h2>
