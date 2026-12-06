@@ -64,8 +64,13 @@
             <p class="mt-1 text-xs text-slate-500">Pendapatan kamar dibagi kamar tersedia jual</p>
         </div>
         <div class="{{ $card }}">
-            <p class="{{ $label }}">Pendapatan Harian & Bulanan Restoran, Piutang</p>
-            <p class="mt-2 text-sm text-slate-500">Belum tersedia. Menunggu modul POS dan pembayaran (Fase 5 dan 3).</p>
+            <p class="{{ $label }}">Tagihan Belum Lunas</p>
+            <p class="{{ $value }}">{{ $rp($outstanding) }}</p>
+            <p class="mt-1 text-xs text-slate-500">Total saldo positif pada folio yang masih terbuka</p>
+        </div>
+        <div class="{{ $card }}">
+            <p class="{{ $label }}">Pendapatan Restoran & Bulanan</p>
+            <p class="mt-2 text-sm text-slate-500">Belum tersedia. Menunggu modul POS (Fase 5) dan laporan keuangan (Fase 7).</p>
         </div>
         <div class="{{ $card }}">
             <p class="{{ $label }}">RFID</p>

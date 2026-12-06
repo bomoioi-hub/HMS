@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Services\Folio;
+
+use App\Exceptions\BusinessRuleException;
+use App\Models\Folio;
+use App\Models\FolioEntry;
+use App\Models\Reservation;
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Operasi folio. Entri hanya ditambahkan; koreksi dilakukan dengan entri pembalik.
+ */
+class FolioService
+{
+    /** Jenis yang boleh diposting manual dari formulir kasir. */
+    private const MANUAL_TYPES = ['charge', 'payment', 'deposit', 'refund', 'credit_note'];
+
+    /** Kategori yang boleh dipilih untuk biaya manual. */
+    public const CHARGE_CATEGORIES = ['restaurant', 'room_service', 'laundry', 'service', 'minibar', 'other'];
+
+    public function __construct(private readonly AuditLogger $audit)
+    {
+    }
+
+    public function openFor(Reservation $reservation): Folio
+    {
+        return Folio::firstOrCreate(
+            ['reservation_id' => $reservation->id],
+            ['status' => Folio::OPEN],
+        );
+    }
+
+    public function post(
+        Folio $folio,
+        string $type,
+        string $category,
+        string $description,
+        string $amount,
+        User $actor,
+        ?string $paymentMethod = null,
+    ): FolioEntry {
+        if (! $folio->isOpen()) {
+            throw new BusinessRuleException('Folio sudah ditutup. Tidak ada entri baru yang dapat dicatat.');
+        }
+
+        if (! in_array($type, self::MANUAL_TYPES, true)) {
+            throw new BusinessRuleException('Jenis entri tidak dikenal.');
+        }
+
+        if ((float) $amount <= 0) {
+            throw new BusinessRuleException('Nominal harus lebih besar dari nol.');
+        }
+
+        if ($type === 'payment' && empty($paymentMethod)) {
+            throw new BusinessRuleException('Metode pembayaran wajib dipilih.');
+        }
+
+        return DB::transaction(function () use ($folio, $type, $category, $description, $amount, $actor, $paymentMethod) {
+            $entry = FolioEntry::create([
+                'folio_id' => $folio->id,
+                'type' => $type,
+                'category' => $category,
+                'description' => mb_substr($description, 0, 255),
+                'amount' => $amount,
+                'payment_method' => $paymentMethod,
+                'created_by' => $actor->id,
+            ]);
+
+            $this->audit->log('folio.entry_posted', $entry, [
+                'folio' => $folio->id,
+                'type' => $type,
+                'amount' => $amount,
+            ]);
+
+            return $entry;
+        });
+    }
+
+    public function reverse(FolioEntry $entry, User $actor, string $reason): FolioEntry
+    {
+        $folio = $entry->folio;
+
+        if (! $folio->isOpen()) {
+            throw new BusinessRuleException('Folio sudah ditutup. Entri tidak dapat dibalik.');
+        }
+
+        if ($entry->isReversal()) {
+            throw new BusinessRuleException('Entri pembalik tidak dapat dibalik lagi.');
+        }
+
+        if ($entry->isReversed()) {
+            throw new BusinessRuleException('Entri ini sudah pernah dibalik.');
+        }
+
+        $reversalType = FolioEntry::REVERSAL_TYPE[$entry->type] ?? null;
+        if ($reversalType === null) {
+            throw new BusinessRuleException('Jenis entri ini tidak dapat dibalik.');
+        }
+
+        return DB::transaction(function () use ($entry, $folio, $actor, $reason, $reversalType) {
+            $reversal = FolioEntry::create([
+                'folio_id' => $folio->id,
+                'type' => $reversalType,
+                'category' => 'adjustment',
+                'description' => mb_substr('Pembalikan: '.$entry->description.' ('.$reason.')', 0, 255),
+                'amount' => $entry->amount,
+                'reversal_of_id' => $entry->id,
+                'payment_method' => $entry->payment_method,
+                'created_by' => $actor->id,
+            ]);
+
+            $this->audit->log('folio.entry_reversed', $reversal, [
+                'original_entry' => $entry->id,
+                'reason' => $reason,
+            ]);
+
+            return $reversal;
+        });
+    }
+
+    /**
+     * Total tagihan tamu yang belum lunas pada seluruh folio yang masih terbuka.
+     */
+    public function outstandingTotal(): string
+    {
+        $total = DB::selectOne(<<<'SQL'
+            SELECT COALESCE(SUM(balance), 0) AS total
+            FROM (
+                SELECT fe.folio_id,
+                       SUM(CASE WHEN fe.type IN ('charge', 'refund') THEN fe.amount ELSE -fe.amount END) AS balance
+                FROM folio_entries fe
+                JOIN folios f ON f.id = fe.folio_id
+                WHERE f.status = 'open'
+                GROUP BY fe.folio_id
+            ) t
+            WHERE balance > 0
+        SQL)->total;
+
+        return number_format((float) $total, 2, '.', '');
+    }
+}

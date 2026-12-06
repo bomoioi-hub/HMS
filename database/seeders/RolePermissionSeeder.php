@@ -24,6 +24,10 @@ class RolePermissionSeeder extends Seeder
         'rooms.view' => 'Melihat kamar dan peta kamar',
         'rooms.update_status' => 'Mengubah status kebersihan kamar',
         'rooms.approve_ready' => 'Menyetujui kamar siap jual',
+        'frontoffice.checkin' => 'Melakukan check-in tamu',
+        'frontoffice.checkout' => 'Melakukan check-out tamu',
+        'folio.view' => 'Melihat folio tamu',
+        'folio.post' => 'Mencatat biaya dan pembayaran pada folio',
         'rfid.view' => 'Melihat kartu RFID',
         'rfid.issue' => 'Menerbitkan kartu RFID',
         'rfid.revoke' => 'Mencabut kartu RFID',
@@ -43,20 +47,23 @@ class RolePermissionSeeder extends Seeder
         'Hotel Manager' => [
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
+            'frontoffice.checkin', 'frontoffice.checkout', 'folio.view', 'folio.post',
             'rfid.view', 'reports.view', 'reports.export', 'audit.view',
         ],
         'Front Office Manager' => [
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
+            'frontoffice.checkin', 'frontoffice.checkout', 'folio.view', 'folio.post',
             'rfid.view', 'rfid.issue', 'rfid.revoke', 'reports.view',
         ],
         'Receptionist' => [
             'dashboard.view', 'reservations.view', 'reservations.manage',
             'guests.view', 'guests.manage', 'rooms.view', 'rfid.view', 'rfid.issue',
+            'frontoffice.checkin', 'frontoffice.checkout', 'folio.view', 'folio.post',
         ],
         'Reservation Officer' => [
             'dashboard.view', 'reservations.view', 'reservations.manage',
-            'guests.view', 'guests.manage', 'rooms.view',
+            'guests.view', 'guests.manage', 'rooms.view', 'folio.view',
         ],
         'Housekeeping Manager' => [
             'dashboard.view', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready', 'reports.view',

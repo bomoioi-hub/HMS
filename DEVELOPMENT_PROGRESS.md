@@ -22,7 +22,13 @@ Catatan: `CLAUDE.md` bawaan repositori menyarankan instalasi Laravel Boost. Sara
 
 **Fase 2 — Tamu, kamar, reservasi, Front Office (sebagian selesai).** Tipe kamar, 30 kamar contoh, tamu dengan nomor identitas terenkripsi, reservasi, dan pemilihan kamar otomatis sudah berjalan. Pencegahan double booking dilakukan di PostgreSQL melalui exclusion constraint berbasis `daterange` dengan rentang `[)`, sehingga tamu keluar dan tamu masuk pada tanggal yang sama tidak dianggap bentrok. Halaman ketersediaan per tipe kamar sudah ada. Belum ada kalender reservasi grafis, tampilan grup, no-show, dan pengelolaan deposit dengan jurnal.
 
-**Fase 3 — Check-in, check-out, folio (belum dibangun).** Ini adalah celah terbesar. Check-in belum mengubah status kamar menjadi Terisi, sehingga tamu yang sudah berstatus `checked_in` tetap berada di kamar yang berstatus Kosong Bersih. Folio, pembayaran, dan pengembalian dana belum ada. Dengan demikian, angka pendapatan di dasbor dihitung dari tarif reservasi dan diberi label jelas, bukan dari transaksi pembayaran.
+**Fase 3 — Check-in, check-out, folio (selesai dan diuji).** Check-in mengubah reservasi menjadi `checked_in`, mengubah kamar menjadi Terisi melalui mesin transisi kamar, dan membuka folio dengan biaya kamar (jumlah malam dikali tarif) serta deposit bila ada. Check-in ditolak jika tanggal masuk belum tiba, tanggal check-out sudah lewat, atau kamar belum siap. Check-out ditolak jika saldo belum nol, baik karena tagihan belum lunas maupun karena kelebihan bayar. Setelah check-out, kamar menjadi Kosong Kotor untuk housekeeping, reservasi menjadi `checked_out`, folio ditutup, dan kartu aktif tamu ditandai kedaluwarsa.
+
+Entri folio bersifat append-only. Aplikasi tidak menyediakan jalur ubah atau hapus, dan trigger PostgreSQL menolak `UPDATE` maupun `DELETE` langsung pada tabel `folio_entries`. Koreksi dilakukan dengan entri pembalik yang merujuk entri asal, dan satu entri hanya dapat dibalik satu kali. Setelah folio ditutup, tidak ada entri baru yang bisa dicatat.
+
+Dasbor kini menampilkan tagihan belum lunas dari folio yang masih terbuka. Pendapatan restoran dan laporan bulanan tetap belum tersedia karena menunggu Fase 5 dan Fase 7.
+
+Metode pembayaran yang tersedia adalah tunai, kartu, transfer, dan QRIS. Integrasi EDC dan gateway pembayaran belum ada, sehingga pencatatan pembayaran masih manual oleh kasir.
 
 **Fase 4 — Housekeeping (sebagian selesai).** Mesin transisi status sudah berjalan dan diuji. Alurnya Vacant Dirty ke Cleaning in Progress, lalu ke Inspected/Ready, lalu ke Vacant Clean. Transisi yang melompati alur ditolak. Persetujuan kamar siap jual hanya boleh dilakukan oleh peran dengan izin `rooms.approve_ready`. Foto, daftar tugas per karyawan, lost and found, linen, dan inspeksi berfoto belum dibangun.
 
@@ -56,7 +62,7 @@ Kartu dan perangkat simulasi selalu memiliki kolom `is_simulation` atau `mode`, 
 
 ## 4. Hasil Pengujian
 
-Perintah `php artisan test` menjalankan 54 pengujian dengan keberhasilan penuh. Pengujian mencakup pencegahan double booking di layanan dan di database, reservasi check-out pada hari yang sama, pemilihan kamar otomatis, kamar Out of Order yang ditolak, pembatalan reservasi yang sudah check-in, alur kebersihan dan persetujuan supervisor, izin per peran, penerbitan kartu simulasi, kegagalan encoding yang tidak membuat kartu, idempotensi, pencabutan kartu, pencabutan tanpa perangkat, pemisahan mode simulasi dan live, serta render seluruh halaman utama dengan data nyata.
+Perintah `php artisan test` menjalankan 66 pengujian dengan keberhasilan penuh. Dua belas pengujian baru pada Fase 3 mencakup check-in dan syarat kesiapan kamar, pemblokiran check-out saat tagihan belum lunas atau kelebihan bayar, check-out yang berhasil, pembalikan entri, pencegahan pembalikan ganda, penolakan posting setelah folio ditutup, serta penolakan perubahan langsung oleh trigger basis data. Pengujian mencakup pencegahan double booking di layanan dan di database, reservasi check-out pada hari yang sama, pemilihan kamar otomatis, kamar Out of Order yang ditolak, pembatalan reservasi yang sudah check-in, alur kebersihan dan persetujuan supervisor, izin per peran, penerbitan kartu simulasi, kegagalan encoding yang tidak membuat kartu, idempotensi, pencabutan kartu, pencabutan tanpa perangkat, pemisahan mode simulasi dan live, serta render seluruh halaman utama dengan data nyata.
 
 Pengujian yang belum ada: pengujian otomatis end-to-end dengan Playwright, uji beban, tinjauan keamanan formal, dan pengujian dengan perangkat fisik (tidak mungkin dilakukan dalam sesi ini).
 
@@ -72,7 +78,9 @@ Berdasarkan spesifikasi, status integrasi harus dibedakan dengan tegas. Saat ini
 
 ## 7. Masalah Terbuka dan Risiko
 
-Check-in belum menyinkronkan status kamar, sehingga dasbor dapat menampilkan jumlah kamar Terisi yang lebih kecil daripada jumlah tamu in-house. Ini harus diselesaikan pada Fase 3.
+Pada Fase 3 saya menemukan dan memperbaiki beberapa masalah: perbandingan tanggal check-in yang keliru karena zona waktu objek Carbon, serta pemakaian `bcmath` yang tidak tersedia di PHP lingkungan ini. Fungsi `bcmul` dan `bccomp` sudah diganti dengan pembulatan dua desimal, dan `Reservation::totalRoomCharge()` sekarang memakai pendekatan yang sama. Pada angka rupiah dengan dua desimal, perbandingan float dengan toleransi setengah sen sudah memadai, tetapi jika nilai transaksi tumbuh besar, sebaiknya dipasang `bcmath` atau pustaka desimal yang eksplisit.
+
+Data contoh pada basis data pengembangan (reservasi dan kartu yang dibuat sebelum Fase 3) belum diperbarui. Kamar yang tamunya sudah check-in pada data lama tetap berstatus Kosong Bersih, karena check-in saat itu belum ada. Basis data pengembangan perlu diseed ulang untuk mengambil alur baru.
 
 Jika proses berhenti setelah encoder mengonfirmasi penulisan tetapi sebelum database diperbarui, penerbitan akan tertinggal dengan status pending. Sistem tidak menerbitkan ulang otomatis. Staf harus memverifikasi kartu fisik. Rekonsiliasi otomatis belum dibuat.
 
@@ -82,7 +90,7 @@ Akun demo dibuat oleh `HotelDemoSeeder` dengan kata sandi dari `HMS_SEED_PASSWOR
 
 ## 8. Langkah Berikutnya (Prioritas)
 
-Prioritas pertama adalah Fase 3: check-in yang mengubah status kamar menjadi Terisi dan terhubung dengan penerbitan kartu, check-out yang mencabut kartu, folio dengan posting biaya, serta pembayaran. Prioritas kedua adalah Fase 4 untuk foto dan tugas housekeeping. Setelah itu, Fase 7 untuk akuntansi berpasangan ganda (double-entry), karena angka keuangan belum punya dasar transaksi. Local device bridge dan adapter vendor baru dikerjakan setelah SDK vendor tersedia. Dokumentasi PDF dan rilis GitHub dikerjakan setelah modul inti stabil.
+Fase 3 sudah selesai. Prioritas berikutnya adalah Fase 4 untuk foto inspeksi dan tugas housekeeping per karyawan. Penerbitan kartu saat check-in belum dihubungkan otomatis dengan check-in; saat ini kartu masih diterbitkan secara terpisah dari formulir RFID, dan integrasi otomatis termasuk dalam pekerjaan berikutnya. Setelah itu, Fase 7 untuk akuntansi berpasangan ganda (double-entry), karena angka keuangan belum punya dasar transaksi. Local device bridge dan adapter vendor baru dikerjakan setelah SDK vendor tersedia. Dokumentasi PDF dan rilis GitHub dikerjakan setelah modul inti stabil.
 
 ## 9. Repositori
 

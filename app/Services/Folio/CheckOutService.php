@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services\Folio;
+
+use App\Exceptions\BusinessRuleException;
+use App\Models\Folio;
+use App\Models\Reservation;
+use App\Models\Room;
+use App\Models\RfidCard;
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use App\Services\Housekeeping\RoomStatusService;
+use Illuminate\Support\Facades\DB;
+
+class CheckOutService
+{
+    public function __construct(
+        private readonly FolioService $folios,
+        private readonly RoomStatusService $rooms,
+        private readonly AuditLogger $audit,
+    ) {
+    }
+
+    /**
+     * Check-out hanya berhasil jika saldo folio nol. Setelah itu kamar menjadi Kosong Kotor
+     * untuk housekeeping, dan kartu aktif tamu ditandai kedaluwarsa.
+     *
+     * Catatan: penandaan kartu di basis data tidak sama dengan penonaktifan kunci fisik.
+     * Pada sistem kunci yang tidak mendukung pencabutan jarak jauh, prosedur vendor tetap harus dijalankan.
+     */
+    public function checkOut(Reservation $reservation, User $actor): Reservation
+    {
+        return DB::transaction(function () use ($reservation, $actor) {
+            $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+
+            if ($reservation->status !== Reservation::CHECKED_IN) {
+                throw new BusinessRuleException('Hanya tamu yang sudah check-in yang dapat check-out. Status saat ini: '.$reservation->statusLabel().'.');
+            }
+
+            $folio = Folio::where('reservation_id', $reservation->id)->lockForUpdate()->firstOrFail();
+
+            $balance = $folio->balance();
+            // Toleransi setengah sen untuk membandingkan angka desimal sebagai float.
+            if (abs((float) $balance) >= 0.005) {
+                $label = (float) $balance > 0 ? 'Tagihan belum lunas' : 'Terdapat kelebihan bayar';
+                throw new BusinessRuleException(
+                    $label.': Rp '.number_format((float) $balance, 0, ',', '.').'. Selesaikan pembayaran atau pengembalian dana sebelum check-out.'
+                );
+            }
+
+            $room = Room::query()->lockForUpdate()->findOrFail($reservation->room_id);
+            $this->rooms->transition($room, Room::VACANT_DIRTY, $actor, 'Check-out '.$reservation->code);
+
+            $expired = RfidCard::query()
+                ->where('reservation_id', $reservation->id)
+                ->where('status', RfidCard::ACTIVE)
+                ->get();
+
+            foreach ($expired as $card) {
+                $card->update([
+                    'status' => RfidCard::EXPIRED,
+                    'valid_until' => now(),
+                    'revocation_reason' => 'Check-out tamu. Prosedur pencabutan fisik mengikuti vendor kunci.',
+                ]);
+
+                $this->audit->log('rfid.card_expired_on_checkout', $card, ['room' => $room->number]);
+            }
+
+            $reservation->update(['status' => Reservation::CHECKED_OUT]);
+            $folio->update(['status' => Folio::CLOSED, 'closed_at' => now()]);
+
+            $this->audit->log('frontoffice.checked_out', $reservation, [
+                'room' => $room->number,
+                'cards_expired' => $expired->count(),
+            ]);
+
+            return $reservation->refresh();
+        });
+    }
+}
