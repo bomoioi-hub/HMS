@@ -176,6 +176,10 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:rates.manage')->name('rates.index');
     Route::post('/kalender-tarif', [SeasonalRateController::class, 'store'])
         ->middleware('permission:rates.manage')->name('rates.store');
+    Route::put('/kalender-tarif/{period}', [SeasonalRateController::class, 'update'])
+        ->middleware('permission:rates.manage')->name('rates.update');
+    Route::delete('/kalender-tarif/{period}', [SeasonalRateController::class, 'destroy'])
+        ->middleware('permission:rates.manage')->name('rates.destroy');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

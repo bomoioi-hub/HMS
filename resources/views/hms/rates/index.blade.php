@@ -10,7 +10,7 @@
             <p class="text-xs text-slate-500 mb-3">Malam yang tidak termasuk periode mana pun memakai tarif dasar tipe kamar. Tarif reservasi yang sudah dibuat tidak berubah jika periode diubah kemudian.</p>
             <table class="w-full text-sm">
                 <thead class="text-left text-xs uppercase text-slate-500">
-                    <tr><th class="py-2">Tipe kamar</th><th>Periode</th><th>Nama</th><th class="text-right">Tarif / malam</th><th>Dibuat oleh</th></tr>
+                    <tr><th class="py-2">Tipe kamar</th><th>Periode</th><th>Nama</th><th class="text-right">Tarif / malam</th><th>Dibuat oleh</th><th></th></tr>
                 </thead>
                 <tbody>
                     @forelse ($periods as $period)
@@ -20,9 +20,28 @@
                             <td>{{ $period->name }}</td>
                             <td class="text-right">Rp {{ number_format((float) $period->rate_per_night, 0, ',', '.') }}</td>
                             <td class="text-xs text-slate-500">{{ $period->creator?->name }}</td>
+                            <td class="text-right text-xs whitespace-nowrap">
+                                <details>
+                                    <summary class="cursor-pointer text-[#14304F] underline">Ubah</summary>
+                                    <form method="POST" action="{{ route('rates.update', $period) }}" class="mt-2 space-y-2 text-left w-56 ml-auto">
+                                        @csrf
+                                        @method('PUT')
+                                        <input name="name" required maxlength="100" value="{{ $period->name }}" class="w-full rounded-lg border-slate-300 text-xs">
+                                        <input name="start_date" type="date" required value="{{ $period->start_date->toDateString() }}" class="w-full rounded-lg border-slate-300 text-xs">
+                                        <input name="end_date" type="date" required value="{{ $period->end_date->toDateString() }}" class="w-full rounded-lg border-slate-300 text-xs">
+                                        <input name="rate_per_night" type="number" step="0.01" min="0.01" required value="{{ (float) $period->rate_per_night }}" class="w-full rounded-lg border-slate-300 text-xs">
+                                        <button class="w-full rounded-lg bg-[#14304F] py-1 text-white">Simpan Perubahan</button>
+                                    </form>
+                                </details>
+                                <form method="POST" action="{{ route('rates.destroy', $period) }}" class="mt-1" onsubmit="return confirm('Hapus periode ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="text-rose-700 underline">Hapus</button>
+                                </form>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-3 text-slate-500">Belum ada periode tarif musiman.</td></tr>
+                        <tr><td colspan="6" class="py-3 text-slate-500">Belum ada periode tarif musiman.</td></tr>
                     @endforelse
                 </tbody>
             </table>
