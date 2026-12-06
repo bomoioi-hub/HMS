@@ -6,6 +6,8 @@ use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\HousekeepingTask;
 use App\Models\InspectionPhoto;
+use App\Models\LostItem;
+use App\Models\RoomIssue;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\Housekeeping\HousekeepingTaskService;
@@ -44,6 +46,10 @@ class HousekeepingController extends Controller
             ->get();
 
         return view('hms.housekeeping.index', [
+            'openIssues' => RoomIssue::with('room', 'reporter')->where('status', RoomIssue::STATUS_OPEN)->orderBy('created_at')->get(),
+            'issueTypes' => RoomIssue::TYPE_LABELS,
+            'storedItems' => LostItem::with('room')->where('status', LostItem::STATUS_STORED)->orderBy('found_at')->get(),
+            'allRooms' => Room::where('is_active', true)->orderBy('number')->get(),
             'openTasks' => $openTasks,
             'dirtyRooms' => $dirtyRooms,
             'readyRooms' => $readyRooms,

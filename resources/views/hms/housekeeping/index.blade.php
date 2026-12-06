@@ -40,6 +40,72 @@
         </section>
 
         <div class="space-y-6">
+            <section class="rounded-2xl bg-white border border-slate-200 p-5">
+                <h2 class="font-semibold text-[#14304F] mb-3">Masalah Kamar Terbuka</h2>
+                @forelse ($openIssues as $issue)
+                    <div class="py-2 border-b border-slate-100 text-sm">
+                        <p>Kamar {{ $issue->room->number }} · {{ $issueTypes[$issue->issue_type] }}</p>
+                        <p class="text-slate-600">{{ $issue->description }}</p>
+                        @can('housekeeping.assign')
+                            <form method="POST" action="{{ route('housekeeping.issues.resolve', $issue) }}" class="mt-2 flex gap-2">
+                                @csrf
+                                <input name="resolution_note" maxlength="500" placeholder="Catatan penyelesaian" class="flex-1 rounded-lg border-slate-300 text-xs">
+                                <button class="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">Tutup</button>
+                            </form>
+                        @endcan
+                    </div>
+                @empty
+                    <p class="text-sm text-slate-500">Tidak ada masalah kamar yang terbuka.</p>
+                @endforelse
+                <form method="POST" action="{{ route('housekeeping.issues.store') }}" class="mt-4 space-y-2">
+                    @csrf
+                    <select name="room_id" required class="w-full rounded-lg border-slate-300 text-sm">
+                        <option value="">Pilih kamar</option>
+                        @foreach ($allRooms as $room)
+                            <option value="{{ $room->id }}">Kamar {{ $room->number }}</option>
+                        @endforeach
+                    </select>
+                    <select name="issue_type" required class="w-full rounded-lg border-slate-300 text-sm">
+                        @foreach ($issueTypes as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <textarea name="description" required maxlength="1000" rows="2" placeholder="Uraian masalah" class="w-full rounded-lg border-slate-300 text-sm"></textarea>
+                    <button class="w-full rounded-lg bg-[#14304F] py-2 text-sm text-white">Catat Masalah</button>
+                </form>
+            </section>
+
+            <section class="rounded-2xl bg-white border border-slate-200 p-5">
+                <h2 class="font-semibold text-[#14304F] mb-3">Barang Temuan</h2>
+                @forelse ($storedItems as $item)
+                    <div class="py-2 border-b border-slate-100 text-sm">
+                        <p>{{ $item->description }}</p>
+                        <p class="text-xs text-slate-500">{{ $item->room ? 'Kamar '.$item->room->number : 'Area umum' }} · {{ $item->location_note ?? '' }}</p>
+                        @can('housekeeping.assign')
+                            <form method="POST" action="{{ route('housekeeping.lost.release', $item) }}" class="mt-2 flex gap-2">
+                                @csrf
+                                <input name="claimant_name" required maxlength="150" placeholder="Nama pengambil" class="flex-1 rounded-lg border-slate-300 text-xs">
+                                <button class="rounded-lg bg-emerald-600 px-3 py-1 text-xs text-white">Serahkan</button>
+                            </form>
+                        @endcan
+                    </div>
+                @empty
+                    <p class="text-sm text-slate-500">Tidak ada barang temuan yang disimpan.</p>
+                @endforelse
+                <form method="POST" action="{{ route('housekeeping.lost.store') }}" class="mt-4 space-y-2">
+                    @csrf
+                    <select name="room_id" class="w-full rounded-lg border-slate-300 text-sm">
+                        <option value="">Area umum</option>
+                        @foreach ($allRooms as $room)
+                            <option value="{{ $room->id }}">Kamar {{ $room->number }}</option>
+                        @endforeach
+                    </select>
+                    <input name="description" required maxlength="500" placeholder="Deskripsi barang" class="w-full rounded-lg border-slate-300 text-sm">
+                    <input name="location_note" maxlength="255" placeholder="Lokasi penyimpanan" class="w-full rounded-lg border-slate-300 text-sm">
+                    <button class="w-full rounded-lg bg-[#14304F] py-2 text-sm text-white">Catat Barang Temuan</button>
+                </form>
+            </section>
+
             @can('housekeeping.assign')
                 <section class="rounded-2xl bg-white border border-slate-200 p-5">
                     <h2 class="font-semibold text-[#14304F] mb-3">Tugaskan Kamar Kotor</h2>
