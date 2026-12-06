@@ -46,6 +46,7 @@ class RolePermissionSeeder extends Seeder
         'restaurant.order' => 'Membuka dan mengubah pesanan restoran',
         'restaurant.kot' => 'Memperbarui status dapur dan bar (KOT)',
         'restaurant.pay' => 'Menutup pembayaran restoran dan membebankan ke kamar',
+        'accounting.view' => 'Melihat jurnal, neraca saldo, buku besar, dan laba rugi',
     ];
 
     /** @var array<string, list<string>> */
@@ -85,11 +86,11 @@ class RolePermissionSeeder extends Seeder
         'Kitchen Staff' => ['restaurant.view', 'restaurant.kot'],
         'Purchasing Officer' => ['dashboard.view'],
         'Storekeeper' => ['dashboard.view'],
-        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure'],
-        'Accountant' => ['reports.view', 'tax.view'],
+        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure', 'accounting.view'],
+        'Accountant' => ['reports.view', 'tax.view', 'accounting.view'],
         'Finance Staff' => ['reports.view'],
         'Internal Auditor' => [
-            'dashboard.view', 'reports.view', 'reports.export', 'audit.view', 'rfid.view', 'hardware.view',
+            'dashboard.view', 'reports.view', 'reports.export', 'audit.view', 'rfid.view', 'hardware.view', 'accounting.view',
         ],
         'Hardware Administrator' => [
             'dashboard.view', 'rfid.view', 'hardware.view', 'hardware.configure', 'hardware.test',

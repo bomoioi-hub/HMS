@@ -31,6 +31,7 @@ class TaxTest extends TestCase
         parent::setUp();
         $this->seedRolesAndPermissions();
         $this->seedTaxCategories();
+        $this->seedChartOfAccounts();
         $this->tax = app(TaxService::class);
         $this->accountant = $this->makeUserWithRole('Accounting Manager');
     }

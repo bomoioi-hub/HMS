@@ -13,6 +13,7 @@ use App\Models\RestaurantTable;
 use App\Models\TaxCategory;
 use App\Models\TaxRate;
 use App\Models\User;
+use App\Services\Accounting\SalesPostingService;
 use App\Services\Audit\AuditLogger;
 use App\Services\Folio\FolioService;
 use App\Services\Tax\TaxService;
@@ -30,6 +31,7 @@ class RestaurantOrderService
         private readonly AuditLogger $audit,
         private readonly FolioService $folios,
         private readonly TaxService $tax,
+        private readonly SalesPostingService $sales,
     ) {}
 
     public function open(?RestaurantTable $table, ?string $guestName, User $actor): RestaurantOrder
@@ -235,8 +237,9 @@ class RestaurantOrderService
         $this->assertReadyToClose($order, $method);
 
         $charges = $this->charges($order);
+        $subtotal = $this->subtotal($order);
 
-        return DB::transaction(function () use ($order, $method, $actor, $charges) {
+        return DB::transaction(function () use ($order, $method, $actor, $charges, $subtotal) {
             $order->update([
                 'status' => RestaurantOrder::STATUS_PAID,
                 'payment_method' => $method,
@@ -247,8 +250,10 @@ class RestaurantOrderService
             ]);
             $this->releaseTable($order);
 
+            $this->sales->postRestaurantPayment($order, $method, $subtotal, $charges['service'], $charges['tax'], $actor);
+
             $this->audit->log('restaurant.order_paid', $order, [
-                'subtotal' => $this->subtotal($order),
+                'subtotal' => $subtotal,
                 'service' => $charges['service'],
                 'pbjt' => $charges['tax'],
                 'method' => $method,
