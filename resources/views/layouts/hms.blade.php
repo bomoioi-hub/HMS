@@ -31,6 +31,15 @@
             @can('rooms.view')
                 <a href="{{ route('rooms.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('rooms.*') ? 'bg-white/15 text-white' : '' }}">Peta Kamar</a>
             @endcan
+            @canany(['restaurant.view', 'restaurant.kot'])
+                <p class="px-3 pt-4 pb-1 text-xs uppercase tracking-wider text-slate-400">Restoran</p>
+            @endcanany
+            @can('restaurant.view')
+                <a href="{{ route('restaurant.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('restaurant.*') ? 'bg-white/15 text-white' : '' }}">Meja & Pesanan</a>
+            @endcan
+            @can('restaurant.kot')
+                <a href="{{ route('kitchen.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('kitchen.*') ? 'bg-white/15 text-white' : '' }}">Layar Dapur (KOT)</a>
+            @endcan
             @can('rooms.view')
                 <a href="{{ route('housekeeping.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('housekeeping.*') ? 'bg-white/15 text-white' : '' }}">Housekeeping</a>
             @endcan
