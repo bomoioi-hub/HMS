@@ -71,6 +71,7 @@ class DashboardMetrics
                 ->where('status', Reservation::CHECKED_IN)
                 ->whereDate('check_out_date', $today)->count(),
             'current_guests' => $inHouseCount,
+            'outstanding' => app(\App\Services\Folio\FolioService::class)->outstandingTotal(),
             // Sumber: tarif reservasi tamu yang sedang menginap (belum ada folio).
             'room_revenue_tonight' => round($roomRevenueTonight, 2),
             'adr' => $inHouseCount > 0 ? round($roomRevenueTonight / $inHouseCount, 2) : 0.0,

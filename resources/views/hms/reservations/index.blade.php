@@ -45,7 +45,16 @@
                         <td class="px-4 py-3">{{ $r->nights() }}</td>
                         <td class="px-4 py-3">Rp {{ number_format((float) $r->rate_per_night, 0, ',', '.') }}</td>
                         <td class="px-4 py-3">{{ $statusLabels[$r->status] }}</td>
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 space-y-2">
+                            <a href="{{ route('folio.show', $r) }}" class="block text-xs text-[#14304F] underline">Folio</a>
+                            @can('frontoffice.checkin')
+                                @if ($r->status === 'confirmed')
+                                    <form method="POST" action="{{ route('reservations.checkin', $r) }}">
+                                        @csrf
+                                        <button class="rounded-lg bg-[#14304F] px-2 py-1 text-xs text-white hover:bg-[#1d4170]">Check-in</button>
+                                    </form>
+                                @endif
+                            @endcan
                             @can('reservations.cancel')
                                 @if (in_array($r->status, \App\Models\Reservation::BLOCKING_STATUSES, true) && $r->status !== 'checked_in')
                                     <form method="POST" action="{{ route('reservations.cancel', $r) }}" class="flex gap-2">

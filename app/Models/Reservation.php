@@ -95,7 +95,8 @@ class Reservation extends Model
 
     public function totalRoomCharge(): string
     {
-        return bcmul((string) $this->rate_per_night, (string) $this->nights(), 2);
+        // Dibulatkan ke dua desimal. Ekstensi bcmath tidak diasumsikan tersedia di server.
+        return number_format(round((float) $this->rate_per_night * $this->nights(), 2), 2, '.', '');
     }
 
     public function statusLabel(): string

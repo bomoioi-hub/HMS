@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Hms\DashboardController;
+use App\Http\Controllers\Hms\FolioController;
+use App\Http\Controllers\Hms\FrontOfficeController;
 use App\Http\Controllers\Hms\GuestController;
 use App\Http\Controllers\Hms\HardwareController;
 use App\Http\Controllers\Hms\ReservationController;
@@ -38,6 +40,18 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:reservations.manage')->name('reservations.store');
     Route::post('/reservasi/{reservation}/batal', [ReservationController::class, 'cancel'])
         ->middleware('permission:reservations.cancel')->name('reservations.cancel');
+
+    Route::post('/reservasi/{reservation}/check-in', [FrontOfficeController::class, 'checkIn'])
+        ->middleware('permission:frontoffice.checkin')->name('reservations.checkin');
+    Route::post('/reservasi/{reservation}/check-out', [FrontOfficeController::class, 'checkOut'])
+        ->middleware('permission:frontoffice.checkout')->name('reservations.checkout');
+
+    Route::get('/reservasi/{reservation}/folio', [FolioController::class, 'show'])
+        ->middleware('permission:folio.view')->name('folio.show');
+    Route::post('/reservasi/{reservation}/folio', [FolioController::class, 'post'])
+        ->middleware('permission:folio.post')->name('folio.post');
+    Route::post('/folio/entri/{entry}/balik', [FolioController::class, 'reverse'])
+        ->middleware('permission:folio.post')->name('folio.reverse');
 
     Route::get('/rfid', [RfidController::class, 'index'])
         ->middleware('permission:rfid.view')->name('rfid.index');
