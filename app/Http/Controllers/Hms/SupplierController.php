@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hms;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
+use App\Services\Accounting\Money;
 use App\Services\Inventory\SupplierService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -14,9 +15,10 @@ class SupplierController extends Controller
 {
     public function index(SupplierService $suppliers): View
     {
+        $outstandingCents = $suppliers->outstandingCentsByIds();
         $list = Supplier::orderBy('code')->get()->map(fn (Supplier $supplier) => [
             'supplier' => $supplier,
-            'outstanding' => $suppliers->outstanding($supplier),
+            'outstanding' => Money::fromCents($outstandingCents[$supplier->id] ?? 0),
         ]);
 
         return view('hms.suppliers.index', [
