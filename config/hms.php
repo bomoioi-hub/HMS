@@ -23,6 +23,12 @@ return [
     // Wilayah pemungut PBJT. Tarif dicari berdasarkan nama wilayah ini.
     'tax_region' => env('HMS_TAX_REGION', 'Kota Medan'),
 
+    // Pesanan pembelian dengan estimasi nilai sama dengan atau di atas ambang ini memerlukan persetujuan tingkat kedua.
+    // Kosongkan untuk hanya memakai satu tingkat persetujuan. Nilainya ditetapkan oleh kebijakan hotel, bukan kode.
+    'purchasing' => [
+        'second_approval_threshold' => env('HMS_PO_SECOND_APPROVAL_THRESHOLD'),
+    ],
+
     // Hanya Hardware Administrator yang boleh menjalankan mode live.
     // Mode simulasi selalu tersedia tanpa perangkat fisik.
     'allow_live_hardware' => env('HMS_ALLOW_LIVE_HARDWARE', false),

@@ -47,6 +47,7 @@
                                 @endforeach
                             </select>
                             <input name="lines[{{ $index }}][quantity]" type="number" step="0.001" min="0.001" placeholder="Jumlah" class="rounded-lg border-slate-300">
+                            <input name="lines[{{ $index }}][unit_cost]" type="number" step="0.01" min="0" placeholder="Estimasi harga per barang (Rp)" class="col-span-3 rounded-lg border-slate-300">
                         </div>
                     @endforeach
                     <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="w-full rounded-lg border-slate-300">

@@ -51,6 +51,7 @@ class RolePermissionSeeder extends Seeder
         'inventory.manage' => 'Mencatat penerimaan, pemakaian, dan stock opname persediaan',
         'suppliers.pay' => 'Membayar utang kepada pemasok',
         'purchasing.approve' => 'Menyetujui atau menolak pesanan pembelian',
+        'purchasing.approve_high' => 'Menyetujui tingkat kedua pesanan pembelian bernilai tinggi',
     ];
 
     /** @var array<string, list<string>> */
