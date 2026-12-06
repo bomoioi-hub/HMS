@@ -275,4 +275,75 @@ class SeasonalRateTest extends TestCase
             'discount_percent' => 10,
         ], $this->makeUserWithRole('Hotel Manager'));
     }
+
+    public function test_mengubah_periode_tidak_mengubah_tarif_reservasi_yang_sudah_ada(): void
+    {
+        $type = $this->makeRoomType();
+        $room = $this->makeRoom($type, '211');
+        $manager = $this->makeUserWithRole('Hotel Manager');
+        $period = $this->rates->createPeriod($type, 'Libur', '2027-12-20', '2027-12-31', '1500000', $manager);
+
+        $reservation = $this->reservations->create([
+            'guest_id' => $this->makeGuest()->id,
+            'room_id' => $room->id,
+            'check_in_date' => '2027-12-27',
+            'check_out_date' => '2027-12-29',
+        ], $manager);
+
+        $this->rates->updatePeriod($period, 'Libur', '2027-12-20', '2027-12-31', '2000000', $manager);
+
+        $this->assertSame('2000000.00', $period->fresh()->rate_per_night);
+        $this->assertSame('1500000.00', $reservation->fresh()->rate_per_night);
+    }
+
+    public function test_mengubah_periode_hingga_bertabrakan_ditolak(): void
+    {
+        $type = $this->makeRoomType();
+        $manager = $this->makeUserWithRole('Hotel Manager');
+        $this->rates->createPeriod($type, 'Libur', '2027-12-20', '2027-12-31', '1500000', $manager);
+        $period = $this->rates->createPeriod($type, 'Awal tahun', '2028-01-05', '2028-01-10', '1100000', $manager);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('bertabrakan');
+
+        $this->rates->updatePeriod($period, 'Awal tahun', '2027-12-25', '2028-01-10', '1100000', $manager);
+    }
+
+    public function test_hotel_manager_dapat_menghapus_periode_dan_resepsionis_tidak(): void
+    {
+        $type = $this->makeRoomType();
+        $manager = $this->makeUserWithRole('Hotel Manager');
+        $period = $this->rates->createPeriod($type, 'Libur', '2027-12-20', '2027-12-31', '1500000', $manager);
+
+        $this->actingAs($this->makeUserWithRole('Receptionist'))
+            ->delete(route('rates.destroy', $period))
+            ->assertForbidden();
+        $this->assertDatabaseHas('seasonal_rates', ['id' => $period->id]);
+
+        $this->actingAs($manager)
+            ->delete(route('rates.destroy', $period))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('seasonal_rates', ['id' => $period->id]);
+    }
+
+    public function test_hotel_manager_dapat_mengubah_periode_melalui_formulir(): void
+    {
+        $type = $this->makeRoomType();
+        $manager = $this->makeUserWithRole('Hotel Manager');
+        $period = $this->rates->createPeriod($type, 'Libur', '2027-12-20', '2027-12-31', '1500000', $manager);
+
+        $this->actingAs($manager)
+            ->put(route('rates.update', $period), [
+                'name' => 'Libur akhir tahun',
+                'start_date' => '2027-12-20',
+                'end_date' => '2027-12-31',
+                'rate_per_night' => 1700000,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame('Libur akhir tahun', $period->fresh()->name);
+        $this->assertSame('1700000.00', $period->fresh()->rate_per_night);
+    }
 }

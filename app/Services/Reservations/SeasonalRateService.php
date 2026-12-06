@@ -33,6 +33,48 @@ class SeasonalRateService
         string $ratePerNight,
         User $actor,
     ): SeasonalRate {
+        return $this->savePeriod(null, $roomType, $name, $startDate, $endDate, $ratePerNight, $actor);
+    }
+
+    /**
+     * Mengubah periode. Reservasi yang sudah dibuat tetap memakai tarif yang disimpan saat itu.
+     *
+     * @throws BusinessRuleException jika periode tidak valid atau bertabrakan dengan periode lain.
+     */
+    public function updatePeriod(
+        SeasonalRate $period,
+        string $name,
+        string $startDate,
+        string $endDate,
+        string $ratePerNight,
+        User $actor,
+    ): SeasonalRate {
+        return $this->savePeriod($period, $period->roomType, $name, $startDate, $endDate, $ratePerNight, $actor);
+    }
+
+    public function deletePeriod(SeasonalRate $period): void
+    {
+        DB::transaction(function () use ($period) {
+            $this->audit->log('seasonal_rate.deleted', $period, [
+                'room_type_id' => $period->room_type_id,
+                'start' => $period->start_date->toDateString(),
+                'end' => $period->end_date->toDateString(),
+                'rate' => number_format((float) $period->rate_per_night, 2, '.', ''),
+            ]);
+
+            $period->delete();
+        });
+    }
+
+    private function savePeriod(
+        ?SeasonalRate $existing,
+        RoomType $roomType,
+        string $name,
+        string $startDate,
+        string $endDate,
+        string $ratePerNight,
+        User $actor,
+    ): SeasonalRate {
         $start = Carbon::parse($startDate)->startOfDay();
         $end = Carbon::parse($endDate)->startOfDay();
 
@@ -45,17 +87,27 @@ class SeasonalRateService
         }
 
         try {
-            return DB::transaction(function () use ($roomType, $name, $start, $end, $ratePerNight, $actor) {
-                $period = SeasonalRate::create([
-                    'room_type_id' => $roomType->id,
+            return DB::transaction(function () use ($existing, $roomType, $name, $start, $end, $ratePerNight, $actor) {
+                $attributes = [
                     'name' => trim($name),
                     'start_date' => $start->toDateString(),
                     'end_date' => $end->toDateString(),
                     'rate_per_night' => $ratePerNight,
-                    'created_by' => $actor->id,
-                ]);
+                ];
 
-                $this->audit->log('seasonal_rate.created', $period, [
+                if ($existing) {
+                    $existing->update($attributes);
+                    $period = $existing;
+                    $action = 'seasonal_rate.updated';
+                } else {
+                    $period = SeasonalRate::create($attributes + [
+                        'room_type_id' => $roomType->id,
+                        'created_by' => $actor->id,
+                    ]);
+                    $action = 'seasonal_rate.created';
+                }
+
+                $this->audit->log($action, $period, [
                     'room_type' => $roomType->code,
                     'start' => $period->start_date->toDateString(),
                     'end' => $period->end_date->toDateString(),
