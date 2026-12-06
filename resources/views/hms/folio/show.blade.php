@@ -116,6 +116,21 @@
                     <input type="number" name="amount" min="1" step="1" required placeholder="Nominal (Rp)" class="w-full rounded-lg border-slate-300 text-sm">
                     <button class="rounded-lg bg-emerald-700 px-4 py-2 text-sm text-white hover:bg-emerald-800">Catat Pembayaran</button>
                 </form>
+
+                <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                    @csrf
+                    <input type="hidden" name="kind" value="deposit_refund">
+                    <h2 class="text-sm font-semibold text-slate-700">Kembalikan Deposit</h2>
+                    <select name="payment_method" required class="w-full rounded-lg border-slate-300 text-sm">
+                        <option value="cash">Tunai</option>
+                        <option value="card">Kartu</option>
+                        <option value="transfer">Transfer</option>
+                        <option value="qris">QRIS</option>
+                    </select>
+                    <input name="description" required maxlength="255" value="Pengembalian deposit" class="w-full rounded-lg border-slate-300 text-sm">
+                    <input type="number" name="amount" min="1" step="1" required placeholder="Nominal (Rp)" class="w-full rounded-lg border-slate-300 text-sm">
+                    <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800">Kembalikan Deposit</button>
+                </form>
             </section>
         @endif
     @endcan

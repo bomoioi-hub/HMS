@@ -7,6 +7,7 @@ use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\Accounting\Money;
 use App\Services\Accounting\SalesPostingService;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class FolioService
 {
     /** Jenis yang boleh diposting manual dari formulir kasir. */
-    private const MANUAL_TYPES = ['charge', 'payment', 'deposit', 'refund', 'credit_note'];
+    private const MANUAL_TYPES = ['charge', 'payment', 'deposit', 'refund', 'credit_note', 'deposit_refund'];
 
     /** Kategori yang boleh dipilih untuk biaya manual. */
     public const CHARGE_CATEGORIES = ['restaurant', 'room_service', 'laundry', 'service', 'minibar', 'other'];
@@ -58,6 +59,10 @@ class FolioService
 
         if ($type === 'payment' && empty($paymentMethod)) {
             throw new BusinessRuleException('Metode pembayaran wajib dipilih.');
+        }
+
+        if ($type === 'deposit_refund' && Money::toCents($amount) > $this->heldDepositCents($folio)) {
+            throw new BusinessRuleException('Pengembalian deposit melebihi deposit yang masih ditahan.');
         }
 
         return DB::transaction(function () use ($folio, $type, $category, $description, $amount, $actor, $paymentMethod) {
@@ -130,13 +135,26 @@ class FolioService
     /**
      * Total tagihan tamu yang belum lunas pada seluruh folio yang masih terbuka.
      */
+    /**
+     * Deposit yang masih ditahan pada folio dalam sen. Deposit menambah, pengembalian deposit mengurangi.
+     */
+    public function heldDepositCents(Folio $folio): int
+    {
+        $held = FolioEntry::query()
+            ->where('folio_id', $folio->id)
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'deposit' THEN amount WHEN type = 'deposit_refund' THEN -amount ELSE 0 END), 0) AS held")
+            ->value('held');
+
+        return Money::toCents((string) $held);
+    }
+
     public function outstandingTotal(): string
     {
         $total = DB::selectOne(<<<'SQL'
             SELECT COALESCE(SUM(balance), 0) AS total
             FROM (
                 SELECT fe.folio_id,
-                       SUM(CASE WHEN fe.type IN ('charge', 'refund') THEN fe.amount ELSE -fe.amount END) AS balance
+                       SUM(CASE WHEN fe.type IN ('charge', 'refund', 'deposit_refund') THEN fe.amount ELSE -fe.amount END) AS balance
                 FROM folio_entries fe
                 JOIN folios f ON f.id = fe.folio_id
                 WHERE f.status = 'open'

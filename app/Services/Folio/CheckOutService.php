@@ -3,11 +3,15 @@
 namespace App\Services\Folio;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\Account;
 use App\Models\Folio;
+use App\Models\JournalEntry;
 use App\Models\Reservation;
 use App\Models\RfidCard;
 use App\Models\Room;
 use App\Models\User;
+use App\Services\Accounting\JournalService;
+use App\Services\Accounting\Money;
 use App\Services\Audit\AuditLogger;
 use App\Services\Housekeeping\RoomStatusService;
 use Illuminate\Support\Carbon;
@@ -19,6 +23,7 @@ class CheckOutService
         private readonly FolioService $folios,
         private readonly RoomStatusService $rooms,
         private readonly AuditLogger $audit,
+        private readonly JournalService $journal,
     ) {}
 
     /**
@@ -45,6 +50,22 @@ class CheckOutService
                 $label = (float) $balance > 0 ? 'Tagihan belum lunas' : 'Terdapat kelebihan bayar';
                 throw new BusinessRuleException(
                     $label.': Rp '.number_format((float) $balance, 0, ',', '.').'. Selesaikan pembayaran atau pengembalian dana sebelum check-out.'
+                );
+            }
+
+            // Deposit yang masih ditahan diterapkan ke tagihan: kewajiban kepada tamu berkurang,
+            // dan piutang tamu berkurang sebesar jumlah yang sama.
+            $heldCents = $this->folios->heldDepositCents($folio);
+            if ($heldCents > 0) {
+                $this->journal->record(
+                    'Penerapan deposit ke tagihan '.$reservation->code,
+                    [
+                        ['account_id' => $this->journal->accountId(Account::DEPOSIT_LIABILITY), 'debit' => Money::fromCents($heldCents), 'credit' => '0.00'],
+                        ['account_id' => $this->journal->accountId(Account::GUEST_RECEIVABLE), 'debit' => '0.00', 'credit' => Money::fromCents($heldCents)],
+                    ],
+                    JournalEntry::SOURCE_DEPOSIT_SETTLEMENT,
+                    $folio->id,
+                    $actor,
                 );
             }
 

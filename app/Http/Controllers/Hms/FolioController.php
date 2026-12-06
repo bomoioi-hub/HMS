@@ -31,11 +31,11 @@ class FolioController extends Controller
     public function post(Request $request, Reservation $reservation, FolioService $folios): RedirectResponse
     {
         $validated = $request->validate([
-            'kind' => ['required', 'in:charge,payment'],
+            'kind' => ['required', 'in:charge,payment,deposit_refund'],
             'category' => ['required_if:kind,charge', 'nullable', 'in:'.implode(',', FolioService::CHARGE_CATEGORIES)],
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            'payment_method' => ['required_if:kind,payment', 'nullable', 'in:cash,card,transfer,qris'],
+            'payment_method' => ['required_if:kind,payment,deposit_refund', 'nullable', 'in:cash,card,transfer,qris'],
         ]);
 
         $folio = $folios->openFor($reservation);
