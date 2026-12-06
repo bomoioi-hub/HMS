@@ -13,6 +13,7 @@ use App\Http\Controllers\Hms\ReservationController;
 use App\Http\Controllers\Hms\RestaurantController;
 use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
+use App\Http\Controllers\Hms\SupplierController;
 use App\Http\Controllers\Hms\TaxController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -124,6 +125,14 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             ->middleware('permission:inventory.manage')->name('receive');
         Route::post('/barang/{item}/pakai', [InventoryController::class, 'issue'])
             ->middleware('permission:inventory.manage')->name('issue');
+    });
+
+    Route::prefix('pemasok')->name('suppliers.')->middleware('permission:inventory.view')->group(function () {
+        Route::get('/', [SupplierController::class, 'index'])->name('index');
+        Route::post('/', [SupplierController::class, 'store'])
+            ->middleware('permission:inventory.manage')->name('store');
+        Route::post('/{supplier}/bayar', [SupplierController::class, 'pay'])
+            ->middleware('permission:inventory.manage')->name('pay');
     });
 
     Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {

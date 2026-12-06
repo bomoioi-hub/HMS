@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  */
 class JournalService
 {
+    /** @var array<string, int> kode akun => id akun */
+    private array $accountIds = [];
+
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
@@ -85,13 +88,18 @@ class JournalService
 
     public function accountId(string $code): int
     {
+        // Satu jurnal bisa berisi banyak baris. Id akun disimpan selama instans layanan hidup, agar tidak ada query berulang.
+        if (isset($this->accountIds[$code])) {
+            return $this->accountIds[$code];
+        }
+
         $id = Account::where('code', $code)->where('is_active', true)->value('id');
 
         if ($id === null) {
             throw new BusinessRuleException('Akun '.$code.' belum ada di bagan akun. Jalankan seeder bagan akun terlebih dahulu.');
         }
 
-        return (int) $id;
+        return $this->accountIds[$code] = (int) $id;
     }
 
     /**

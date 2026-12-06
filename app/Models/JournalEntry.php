@@ -24,6 +24,8 @@ class JournalEntry extends Model
 
     public const SOURCE_STOCK_MOVEMENT = 'stock_movement';
 
+    public const SOURCE_SUPPLIER_PAYMENT = 'supplier_payment';
+
     protected $fillable = [
         'entry_date',
         'description',

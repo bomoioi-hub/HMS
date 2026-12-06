@@ -25,6 +25,7 @@ class StockMovement extends Model
 
     protected $fillable = [
         'inventory_item_id',
+        'supplier_id',
         'type',
         'quantity',
         'amount',
