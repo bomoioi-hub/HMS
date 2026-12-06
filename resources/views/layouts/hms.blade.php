@@ -31,6 +31,9 @@
             @can('rooms.view')
                 <a href="{{ route('rooms.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('rooms.*') ? 'bg-white/15 text-white' : '' }}">Peta Kamar</a>
             @endcan
+            @can('rooms.view')
+                <a href="{{ route('housekeeping.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('housekeeping.*') ? 'bg-white/15 text-white' : '' }}">Housekeeping</a>
+            @endcan
             @canany(['rfid.view', 'hardware.view'])
                 <p class="px-3 pt-4 pb-1 text-xs uppercase tracking-wider text-slate-400">RFID & Perangkat</p>
             @endcanany
