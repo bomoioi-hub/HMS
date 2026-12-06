@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Hms\AccountingController;
 use App\Http\Controllers\Hms\DashboardController;
 use App\Http\Controllers\Hms\FolioController;
 use App\Http\Controllers\Hms\FrontOfficeController;
@@ -8,8 +9,8 @@ use App\Http\Controllers\Hms\HardwareController;
 use App\Http\Controllers\Hms\HousekeepingController;
 use App\Http\Controllers\Hms\HousekeepingIssueController;
 use App\Http\Controllers\Hms\ReservationController;
-use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RestaurantController;
+use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
 use App\Http\Controllers\Hms\TaxController;
 use App\Http\Controllers\ProfileController;
@@ -112,6 +113,13 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:restaurant.order')->name('restaurant.items.cancel');
     Route::post('/restoran/item/{item}/sajikan', [RestaurantController::class, 'serveItem'])
         ->middleware('permission:restaurant.order')->name('restaurant.items.serve');
+
+    Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {
+        Route::get('/jurnal', [AccountingController::class, 'journal'])->name('journal');
+        Route::get('/neraca-saldo', [AccountingController::class, 'trialBalance'])->name('trial-balance');
+        Route::get('/buku-besar/{account}', [AccountingController::class, 'ledger'])->name('ledger');
+        Route::get('/laba-rugi', [AccountingController::class, 'profitLoss'])->name('profit-loss');
+    });
 
     Route::get('/dapur', [RestaurantController::class, 'kitchen'])
         ->middleware('permission:restaurant.kot')->name('kitchen.index');

@@ -7,6 +7,7 @@ use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\Accounting\SalesPostingService;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
 
@@ -21,9 +22,10 @@ class FolioService
     /** Kategori yang boleh dipilih untuk biaya manual. */
     public const CHARGE_CATEGORIES = ['restaurant', 'room_service', 'laundry', 'service', 'minibar', 'other'];
 
-    public function __construct(private readonly AuditLogger $audit)
-    {
-    }
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly SalesPostingService $sales,
+    ) {}
 
     public function openFor(Reservation $reservation): Folio
     {
@@ -75,6 +77,8 @@ class FolioService
                 'amount' => $amount,
             ]);
 
+            $this->sales->postFolioEntry($entry, $actor);
+
             return $entry;
         });
     }
@@ -116,6 +120,8 @@ class FolioService
                 'original_entry' => $entry->id,
                 'reason' => $reason,
             ]);
+
+            $this->sales->postFolioReversal($reversal, $entry, $actor);
 
             return $reversal;
         });

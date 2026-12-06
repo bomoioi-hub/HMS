@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             HotelDemoSeeder::class,
             RestaurantDemoSeeder::class,
             TaxCategorySeeder::class,
+            ChartOfAccountsSeeder::class,
         ]);
     }
 }

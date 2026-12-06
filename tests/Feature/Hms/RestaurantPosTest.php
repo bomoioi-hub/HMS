@@ -44,6 +44,7 @@ class RestaurantPosTest extends TestCase
         $this->cashier = $this->makeUserWithRole('Restaurant Cashier');
         $this->chef = $this->makeUserWithRole('Kitchen Staff');
         $this->seedTaxCategories();
+        $this->seedChartOfAccounts();
         $this->makeTaxRate(TaxCategory::FOOD_BEVERAGE, '10');
         $this->makeTaxRate(TaxCategory::HOTEL, '0');
         $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '0');

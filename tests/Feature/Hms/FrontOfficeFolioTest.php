@@ -32,6 +32,7 @@ class FrontOfficeFolioTest extends TestCase
         $this->seedRolesAndPermissions();
         $this->receptionist = $this->makeUserWithRole('Receptionist');
         $this->seedTaxCategories();
+        $this->seedChartOfAccounts();
         // Tarif 0% menjaga angka folio uji tetap sederhana. Perhitungan 10% diuji di TaxTest.
         $this->makeTaxRate(TaxCategory::HOTEL, '0');
         $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '0');

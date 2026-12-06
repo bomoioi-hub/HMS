@@ -34,6 +34,9 @@
             @can('tax.view')
                 <a href="{{ route('tax.index') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('tax.*') ? 'bg-white/15 text-white' : '' }}">Tarif PBJT</a>
             @endcan
+            @can('accounting.view')
+                <a href="{{ route('accounting.journal') }}" class="block rounded-lg px-3 py-2 hover:bg-white/10 {{ request()->routeIs('accounting.*') ? 'bg-white/15 text-white' : '' }}">Pembukuan</a>
+            @endcan
             @canany(['restaurant.view', 'restaurant.kot'])
                 <p class="px-3 pt-4 pb-1 text-xs uppercase tracking-wider text-slate-400">Restoran</p>
             @endcanany
