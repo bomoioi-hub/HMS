@@ -165,6 +165,87 @@ class InventoryTest extends TestCase
         $this->assertSame('-40000.00', $profit['netProfit']);
     }
 
+    public function test_stock_opname_selisih_kurang_dibebankan_dengan_biaya_rata_rata(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '10', '100000', 'cash', $this->storekeeper);
+
+        $movement = $this->inventory->count($item->refresh(), '7', null, $this->storekeeper);
+
+        $this->assertSame('adjustment_out', $movement->type);
+        $this->assertSame('30000.00', $movement->amount);
+        $item->refresh();
+        $this->assertSame('7.000', $item->on_hand);
+        $this->assertSame('70000.00', $item->stock_value);
+        $this->assertSame([
+            Account::INVENTORY_ADJUSTMENT => [30000.0, 0.0],
+            Account::INVENTORY => [0.0, 30000.0],
+        ], $this->journalOf($movement->id));
+    }
+
+    public function test_stock_opname_selisih_lebih_dinilai_dengan_biaya_rata_rata(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '10', '100000', 'cash', $this->storekeeper);
+
+        $movement = $this->inventory->count($item->refresh(), '12', null, $this->storekeeper);
+
+        $this->assertSame('adjustment_in', $movement->type);
+        $this->assertSame('20000.00', $movement->amount);
+        $item->refresh();
+        $this->assertSame('12.000', $item->on_hand);
+        $this->assertSame('120000.00', $item->stock_value);
+        $this->assertSame([
+            Account::INVENTORY => [20000.0, 0.0],
+            Account::INVENTORY_ADJUSTMENT => [0.0, 20000.0],
+        ], $this->journalOf($movement->id));
+    }
+
+    public function test_stock_opname_pada_saldo_kosong_memakai_biaya_satuan_yang_diisi(): void
+    {
+        $item = $this->item();
+
+        $movement = $this->inventory->count($item->refresh(), '5', '2500', $this->storekeeper);
+
+        $this->assertSame('12500.00', $movement->amount);
+        $this->assertSame('12500.00', $item->refresh()->stock_value);
+    }
+
+    public function test_stock_opname_pada_saldo_kosong_tanpa_biaya_satuan_ditolak(): void
+    {
+        $item = $this->item();
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('Saldo sistem kosong');
+
+        $this->inventory->count($item, '5', null, $this->storekeeper);
+    }
+
+    public function test_stock_opname_tanpa_selisih_tidak_membuat_pergerakan(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '4', '40000', 'cash', $this->storekeeper);
+
+        $this->assertNull($this->inventory->count($item->refresh(), '4', null, $this->storekeeper));
+        $this->assertSame(1, $item->movements()->count());
+    }
+
+    public function test_stock_opname_nol_menghapus_seluruh_nilai_dan_jurnal_tetap_seimbang(): void
+    {
+        $item = $this->item();
+        $this->inventory->receive($item, '3', '100000', 'cash', $this->storekeeper);
+
+        $movement = $this->inventory->count($item->refresh(), '0', null, $this->storekeeper);
+
+        $this->assertSame('100000.00', $movement->amount);
+        $item->refresh();
+        $this->assertSame('0.000', $item->on_hand);
+        $this->assertSame('0.00', $item->stock_value);
+
+        $today = now('Asia/Jakarta')->startOfDay();
+        $this->assertTrue(app(AccountingReportService::class)->trialBalance($today, $today)['balanced']);
+    }
+
     public function test_halaman_persediaan_mengikuti_izin_peran(): void
     {
         $this->actingAs($this->accountant)->get(route('inventory.index'))->assertOk();

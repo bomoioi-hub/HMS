@@ -81,6 +81,17 @@
                         </div>
                         <button class="rounded-lg border border-[#14304F] px-3 py-1.5 text-[#14304F]">Catat Pemakaian</button>
                     </form>
+
+                    <form method="POST" action="{{ route('inventory.count', $item) }}" class="space-y-2 text-sm mt-4">
+                        @csrf
+                        <p class="text-xs font-medium text-slate-600">Stock opname (hasil hitung fisik)</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="counted_quantity" type="number" step="0.001" min="0" required placeholder="Hasil hitung ({{ $item->unit }})" class="rounded-lg border-slate-300">
+                            <input name="unit_cost" type="number" step="0.01" min="0.01" placeholder="Biaya satuan (Rp), jika saldo kosong" class="rounded-lg border-slate-300">
+                        </div>
+                        <input name="note" maxlength="255" placeholder="Catatan (opsional)" class="w-full rounded-lg border-slate-300">
+                        <button class="rounded-lg border border-slate-400 px-3 py-1.5 text-slate-700">Catat Hasil Hitung</button>
+                    </form>
                 </section>
             @endforeach
         </div>

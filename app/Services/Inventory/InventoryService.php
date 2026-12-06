@@ -129,7 +129,7 @@ class InventoryService
             $valueCents = $this->valueCents($item);
             // Biaya pemakaian = kuantitas × nilai / saldo, dibulatkan ke sen. Pemakaian seluruh saldo
             // otomatis mengeluarkan seluruh nilai, sehingga tidak ada sisa pembulatan.
-            $costCents = intdiv($quantityMilli * $valueCents + intdiv($onHandMilli, 2), $onHandMilli);
+            $costCents = $this->averageCostCents($quantityMilli, $onHandMilli, $valueCents);
 
             $movement = StockMovement::create([
                 'inventory_item_id' => $item->id,
@@ -182,6 +182,94 @@ class InventoryService
             'stock_value' => '0.00',
             'is_active' => true,
         ]);
+    }
+
+    /**
+     * Stock opname: menyesuaikan saldo sistem dengan hasil hitung fisik. Selisih kurang dibebankan
+     * dengan biaya rata-rata, lalu dijurnal ke Beban Selisih Stock Opname. Selisih lebih dinilai dengan
+     * biaya rata-rata saat ini. Jika saldo sebelumnya kosong, biaya satuan wajib diisi.
+     * Mengembalikan null jika hasil hitung sama dengan saldo sistem.
+     */
+    public function count(InventoryItem $item, string $countedQuantity, ?string $unitCost, User $actor, ?string $note = null): ?StockMovement
+    {
+        $this->assertCanManage($actor);
+
+        $countedMilli = Money::toMilli($countedQuantity);
+        if ($countedMilli < 0) {
+            throw new BusinessRuleException('Hasil hitung tidak boleh negatif.');
+        }
+
+        $unitCostCents = $unitCost === null ? null : Money::toCents($unitCost);
+        if ($unitCostCents !== null && $unitCostCents < 0) {
+            throw new BusinessRuleException('Biaya satuan tidak boleh negatif.');
+        }
+
+        return DB::transaction(function () use ($item, $countedMilli, $unitCostCents, $note, $actor) {
+            $item = $this->lockItem($item);
+
+            $onHandMilli = $this->onHandMilli($item);
+            $valueCents = $this->valueCents($item);
+            $differenceMilli = $countedMilli - $onHandMilli;
+
+            if ($differenceMilli === 0) {
+                return null;
+            }
+
+            $isLoss = $differenceMilli < 0;
+            $quantityMilli = abs($differenceMilli);
+
+            if ($isLoss) {
+                $costCents = $this->averageCostCents($quantityMilli, $onHandMilli, $valueCents);
+            } elseif ($onHandMilli > 0) {
+                $costCents = $this->averageCostCents($quantityMilli, $onHandMilli, $valueCents);
+            } elseif ($unitCostCents !== null && $unitCostCents > 0) {
+                // Quantity dalam seperseribu satuan, biaya dalam sen per satuan: dibulatkan setengah ke atas.
+                $costCents = intdiv($quantityMilli * $unitCostCents + 500, 1000);
+            } else {
+                throw new BusinessRuleException('Saldo sistem kosong. Isi biaya satuan untuk selisih lebih '.$item->name.'.');
+            }
+
+            $movement = StockMovement::create([
+                'inventory_item_id' => $item->id,
+                'type' => $isLoss ? 'adjustment_out' : 'adjustment_in',
+                'quantity' => Money::fromMilli($quantityMilli),
+                'amount' => Money::fromCents($costCents),
+                'note' => $this->cleanNote($note ?? 'Stock opname'),
+                'created_by' => $actor->id,
+                'created_at' => Carbon::now(),
+            ]);
+
+            $item->update([
+                'on_hand' => Money::fromMilli($countedMilli),
+                'stock_value' => Money::fromCents($isLoss ? $valueCents - $costCents : $valueCents + $costCents),
+            ]);
+
+            if ($costCents > 0) {
+                $debitAccount = $isLoss ? Account::INVENTORY_ADJUSTMENT : Account::INVENTORY;
+                $creditAccount = $isLoss ? Account::INVENTORY : Account::INVENTORY_ADJUSTMENT;
+
+                $this->journal->record(
+                    'Stock opname '.$item->name.' ('.($isLoss ? 'selisih kurang' : 'selisih lebih').' '.Money::fromMilli($quantityMilli).' '.$item->unit.')',
+                    [
+                        ['account_id' => $this->journal->accountId($debitAccount), 'debit' => Money::fromCents($costCents), 'credit' => '0.00'],
+                        ['account_id' => $this->journal->accountId($creditAccount), 'debit' => '0.00', 'credit' => Money::fromCents($costCents)],
+                    ],
+                    JournalEntry::SOURCE_STOCK_MOVEMENT,
+                    $movement->id,
+                    $actor,
+                );
+            }
+
+            $this->audit->log('inventory.counted', $movement, ['item' => $item->code, 'difference' => Money::fromMilli($differenceMilli)]);
+
+            return $movement;
+        });
+    }
+
+    /** Biaya untuk sejumlah kuantitas (dalam seperseribu satuan) dari saldo bernilai $valueCents, dibulatkan ke sen. */
+    private function averageCostCents(int $quantityMilli, int $onHandMilli, int $valueCents): int
+    {
+        return intdiv($quantityMilli * $valueCents + intdiv($onHandMilli, 2), $onHandMilli);
     }
 
     private function lockItem(InventoryItem $item): InventoryItem

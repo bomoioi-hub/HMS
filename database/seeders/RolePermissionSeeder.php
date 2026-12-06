@@ -48,7 +48,8 @@ class RolePermissionSeeder extends Seeder
         'restaurant.pay' => 'Menutup pembayaran restoran dan membebankan ke kamar',
         'accounting.view' => 'Melihat jurnal, neraca saldo, buku besar, dan laba rugi',
         'inventory.view' => 'Melihat persediaan dan riwayat pergerakan',
-        'inventory.manage' => 'Mencatat penerimaan dan pemakaian persediaan',
+        'inventory.manage' => 'Mencatat penerimaan, pemakaian, dan stock opname persediaan',
+        'suppliers.pay' => 'Membayar utang kepada pemasok',
     ];
 
     /** @var array<string, list<string>> */
@@ -88,8 +89,8 @@ class RolePermissionSeeder extends Seeder
         'Kitchen Staff' => ['restaurant.view', 'restaurant.kot'],
         'Purchasing Officer' => ['dashboard.view', 'inventory.view', 'inventory.manage'],
         'Storekeeper' => ['dashboard.view', 'inventory.view', 'inventory.manage'],
-        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure', 'accounting.view', 'inventory.view'],
-        'Accountant' => ['reports.view', 'tax.view', 'accounting.view', 'inventory.view'],
+        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure', 'accounting.view', 'inventory.view', 'suppliers.pay'],
+        'Accountant' => ['reports.view', 'tax.view', 'accounting.view', 'inventory.view', 'suppliers.pay'],
         'Finance Staff' => ['reports.view'],
         'Internal Auditor' => [
             'dashboard.view', 'reports.view', 'reports.export', 'audit.view', 'rfid.view', 'hardware.view', 'accounting.view',

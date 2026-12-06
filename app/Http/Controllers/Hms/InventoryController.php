@@ -75,6 +75,32 @@ class InventoryController extends Controller
         return back()->with('success', 'Penerimaan dicatat dan dijurnal.');
     }
 
+    public function count(Request $request, InventoryItem $item, InventoryService $inventory): RedirectResponse
+    {
+        $validated = $request->validate([
+            'counted_quantity' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            // Wajib hanya jika saldo sistem kosong dan ada selisih lebih.
+            'unit_cost' => ['nullable', 'numeric', 'gt:0', 'max:999999999999'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $movement = $inventory->count(
+                $item,
+                (string) $validated['counted_quantity'],
+                isset($validated['unit_cost']) ? (string) $validated['unit_cost'] : null,
+                $request->user(),
+                $validated['note'] ?? null,
+            );
+        } catch (BusinessRuleException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $movement === null
+            ? 'Hasil hitung sama dengan saldo sistem. Tidak ada koreksi.'
+            : 'Stock opname dicatat dan dijurnal sebagai selisih persediaan.');
+    }
+
     public function issue(Request $request, InventoryItem $item, InventoryService $inventory): RedirectResponse
     {
         $validated = $request->validate([

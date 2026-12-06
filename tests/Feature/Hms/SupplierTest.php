@@ -29,6 +29,8 @@ class SupplierTest extends TestCase
 
     private $storekeeper;
 
+    private $accountant;
+
     private InventoryItem $item;
 
     private Supplier $supplier;
@@ -41,6 +43,7 @@ class SupplierTest extends TestCase
         $this->inventory = app(InventoryService::class);
         $this->suppliers = app(SupplierService::class);
         $this->storekeeper = $this->makeUserWithRole('Storekeeper');
+        $this->accountant = $this->makeUserWithRole('Accountant');
         $this->item = $this->inventory->createItem('KERTAS-A4', 'Kertas A4', 'rim', $this->storekeeper);
         $this->supplier = $this->suppliers->create('PMS-001', 'CV Sumber Jaya', $this->storekeeper);
     }
@@ -72,13 +75,23 @@ class SupplierTest extends TestCase
     {
         $this->inventory->receive($this->item, '10', '100000', null, $this->storekeeper, null, $this->supplier);
 
-        $payment = $this->suppliers->pay($this->supplier, '40000', 'cash', $this->storekeeper);
+        $payment = $this->suppliers->pay($this->supplier, '40000', 'cash', $this->accountant);
 
         $this->assertSame('60000.00', $this->suppliers->outstanding($this->supplier));
         $this->assertSame([
             Account::ACCOUNTS_PAYABLE => [40000.0, 0.0],
             Account::CASH => [0.0, 40000.0],
         ], $this->journalOf(JournalEntry::SOURCE_SUPPLIER_PAYMENT, $payment->id));
+    }
+
+    public function test_gudang_tidak_dapat_membayar_utang_pemasok(): void
+    {
+        $this->inventory->receive($this->item, '1', '20000', null, $this->storekeeper, null, $this->supplier);
+
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage('tidak berwenang membayar');
+
+        $this->suppliers->pay($this->supplier, '5000', 'cash', $this->storekeeper);
     }
 
     public function test_pembayaran_melebihi_utang_ditolak(): void
@@ -88,7 +101,7 @@ class SupplierTest extends TestCase
         $this->expectException(BusinessRuleException::class);
         $this->expectExceptionMessage('melebihi utang');
 
-        $this->suppliers->pay($this->supplier, '20000.01', 'transfer', $this->storekeeper);
+        $this->suppliers->pay($this->supplier, '20000.01', 'transfer', $this->accountant);
     }
 
     public function test_pembelian_kredit_tanpa_pemasok_ditolak(): void
@@ -110,7 +123,7 @@ class SupplierTest extends TestCase
     {
         $this->inventory->receive($this->item, '5', '50000', 'qris', $this->storekeeper);
         $this->inventory->receive($this->item->refresh(), '5', '75000', null, $this->storekeeper, null, $this->supplier);
-        $this->suppliers->pay($this->supplier, '30000', 'card', $this->storekeeper);
+        $this->suppliers->pay($this->supplier, '30000', 'card', $this->accountant);
         $this->inventory->issue($this->item->refresh(), '3', $this->storekeeper);
 
         $today = now('Asia/Jakarta')->startOfDay();
@@ -124,7 +137,7 @@ class SupplierTest extends TestCase
     public function test_database_menolak_perubahan_riwayat_pembayaran(): void
     {
         $this->inventory->receive($this->item, '1', '20000', null, $this->storekeeper, null, $this->supplier);
-        $payment = $this->suppliers->pay($this->supplier, '5000', 'cash', $this->storekeeper);
+        $payment = $this->suppliers->pay($this->supplier, '5000', 'cash', $this->accountant);
 
         try {
             DB::transaction(fn () => DB::table('supplier_payments')->where('id', $payment->id)->update(['amount' => 1]));
