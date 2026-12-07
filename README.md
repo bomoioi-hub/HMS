@@ -4,6 +4,9 @@ Sistem manajemen hotel berbasis Laravel 13 dan PostgreSQL 16, dengan antarmuka b
 
 Status pengerjaan lengkap ada di [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
+<img width="1366" height="1920" alt="14-laporan-revenue" src="https://github.com/user-attachments/assets/c8baf832-ecdb-4726-922f-dc1c7b3071b4" />
+
+
 ## Prasyarat
 
 PHP 8.3 atau lebih baru dengan ekstensi `pdo_pgsql`, `pgsql`, `intl`, `gd`, `zip`, `mbstring`, dan `curl`. Composer 2, Node.js 22 atau lebih baru, serta PostgreSQL 16 dengan hak untuk membuat ekstensi `btree_gist`.
