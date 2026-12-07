@@ -18,6 +18,11 @@ class InventoryController extends Controller
     {
         return view('hms.inventory.index', [
             'items' => InventoryItem::orderBy('code')->get(),
+            'lowStockItems' => InventoryItem::where('is_active', true)
+                ->whereNotNull('minimum_quantity')
+                ->whereColumn('on_hand', '<=', 'minimum_quantity')
+                ->orderBy('code')
+                ->get(),
             'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
             'rooms' => Room::where('is_active', true)->orderBy('number')->get(),
             'paymentMethods' => ['cash' => 'Tunai', 'card' => 'Kartu', 'transfer' => 'Transfer', 'qris' => 'QRIS'],
@@ -47,6 +52,42 @@ class InventoryController extends Controller
         }
 
         return back()->with('success', 'Barang persediaan berhasil ditambahkan.');
+    }
+
+    public function updateItem(Request $request, InventoryItem $item, InventoryService $inventory): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'unit' => ['required', 'string', 'max:20'],
+            'minimum_quantity' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+        ]);
+
+        try {
+            $inventory->updateItem(
+                $item,
+                $validated['name'],
+                $validated['unit'],
+                isset($validated['minimum_quantity']) ? (string) $validated['minimum_quantity'] : null,
+                $request->user(),
+            );
+        } catch (BusinessRuleException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Data barang '.$item->code.' berhasil diperbarui.');
+    }
+
+    public function setItemActive(Request $request, InventoryItem $item, InventoryService $inventory): RedirectResponse
+    {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $inventory->setActive($item, (bool) $validated['is_active'], $request->user());
+
+        return back()->with('success', $validated['is_active']
+            ? 'Barang '.$item->code.' diaktifkan kembali.'
+            : 'Barang '.$item->code.' dinonaktifkan.');
     }
 
     public function receive(Request $request, InventoryItem $item, InventoryService $inventory): RedirectResponse

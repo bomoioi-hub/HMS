@@ -147,6 +147,10 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             ->middleware('permission:inventory.manage')->name('linen.destroy');
         Route::post('/barang', [InventoryController::class, 'storeItem'])
             ->middleware('permission:inventory.manage')->name('items.store');
+        Route::put('/barang/{item}', [InventoryController::class, 'updateItem'])
+            ->middleware('permission:inventory.manage')->name('items.update');
+        Route::post('/barang/{item}/status', [InventoryController::class, 'setItemActive'])
+            ->middleware('permission:inventory.manage')->name('items.status');
         Route::post('/barang/{item}/terima', [InventoryController::class, 'receive'])
             ->middleware('permission:inventory.manage')->name('receive');
         Route::post('/barang/{item}/pakai', [InventoryController::class, 'issue'])
