@@ -1,0 +1,92 @@
+name: Browser Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dusk:
+    runs-on: ubuntu-latest
+
+    name: Dusk (PHP 8.3)
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: hms_test
+          POSTGRES_USER: hms
+          POSTGRES_PASSWORD: hms_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hms -d hms_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_pgsql, pgsql
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Build frontend assets
+        run: npm ci && npm run build
+
+      - name: Configure Dusk environment
+        run: |
+          cat > .env.dusk.testing <<ENV
+          APP_ENV=dusk.testing
+          APP_URL=http://127.0.0.1:8001
+          DB_CONNECTION=pgsql
+          DB_HOST=127.0.0.1
+          DB_PORT=5432
+          DB_DATABASE=hms_test
+          DB_USERNAME=hms
+          DB_PASSWORD=hms_dev_password
+          ENV
+          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> .env.dusk.testing
+
+      - name: Prepare test database
+        env:
+          APP_ENV: dusk.testing
+        run: php artisan migrate:fresh --force --no-interaction
+
+      - name: Install matching chromedriver
+        run: |
+          CHROME_VERSION="$(google-chrome --version | grep -oE '[0-9]+(\.[0-9]+){3}')"
+          echo "Chrome $CHROME_VERSION"
+          npx --yes @puppeteer/browsers install "chromedriver@${CHROME_VERSION}" --path "$RUNNER_TEMP/chromedriver" \
+            | tail -n 1 | awk '{print $2}' > "$RUNNER_TEMP/chromedriver-path"
+          echo "DUSK_CHROMEDRIVER=$(cat "$RUNNER_TEMP/chromedriver-path")" >> "$GITHUB_ENV"
+
+      - name: Start application server
+        env:
+          APP_ENV: dusk.testing
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8001 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8001/login > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/serve.log"
+          exit 1
+
+      - name: Execute browser tests
+        env:
+          APP_ENV: dusk.testing
+        run: php artisan dusk tests/Browser
