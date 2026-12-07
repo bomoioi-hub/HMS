@@ -11,7 +11,12 @@
 <div class="min-h-screen flex" x-data="{ open: false }">
 
     {{-- Sidebar --}}
-    <aside class="hidden lg:flex lg:w-60 lg:flex-col bg-white border-r border-slate-200 text-slate-600 fixed inset-y-0 left-0">
+    <div x-show="open" x-cloak x-transition.opacity class="fixed inset-0 z-20 bg-slate-900/30 lg:hidden" @click="open = false"></div>
+
+    {{-- Sidebar: laci di layar kecil, tetap di kiri pada layar besar --}}
+    <aside class="flex lg:w-60 lg:flex-col bg-white border-r border-slate-200 text-slate-600 fixed inset-y-0 left-0 z-30 w-60 transition-transform duration-200 lg:translate-x-0"
+           :class="open ? 'translate-x-0' : '-translate-x-full'"
+           @keydown.escape.window="open = false">
         <div class="h-14 flex items-center px-5">
             @php($hotelProfile = \App\Models\HotelProfile::current())
             @if ($hotelProfile->hasLogo())
@@ -20,7 +25,7 @@
                 <span class="text-[#14304F] font-semibold tracking-tight">{{ $hotelProfile->name }}</span>
             @endif
         </div>
-        <nav class="flex-1 px-3 py-4 space-y-1 text-sm">
+        <nav class="flex-1 px-3 py-4 space-y-1 text-sm" @click="open = false">
             @can('dashboard.view')
                 <a href="{{ route('dashboard') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('dashboard') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Dashboard</a>
             @endcan
@@ -87,8 +92,15 @@
 
     {{-- Konten utama --}}
     <div class="flex-1 lg:ml-60 flex flex-col min-w-0">
-        <header class="h-14 bg-white/80 backdrop-blur border-b border-slate-100 flex items-center justify-between px-6 sticky top-0 z-10">
-            <h1 class="text-base font-medium text-slate-800">@yield('heading', 'Dashboard')</h1>
+        <header class="h-14 bg-white/80 backdrop-blur border-b border-slate-100 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-10">
+            <div class="flex items-center gap-3">
+                <button type="button" class="lg:hidden -ml-1 p-1.5 rounded-md text-slate-500 hover:bg-slate-100" @click="open = ! open" aria-label="Buka menu" :aria-expanded="open.toString()">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <h1 class="text-base font-medium text-slate-800">@yield('heading', 'Dashboard')</h1>
+            </div>
             <div class="flex items-center gap-5 text-sm">
                 <span class="text-slate-400 hidden sm:inline">{{ auth()->user()->name }}</span>
                 <a href="{{ route('profile.edit') }}" class="text-slate-500 hover:text-slate-900">Profil</a>
@@ -99,7 +111,7 @@
             </div>
         </header>
 
-        <main class="flex-1 w-full max-w-7xl mx-auto px-6 py-8 space-y-6">
+        <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
             @if (session('success'))
                 <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
             @endif
