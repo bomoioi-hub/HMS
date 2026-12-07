@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Konfigurasi lokal tes browser (berisi kredensial basis data uji)
+.env.dusk.testing
