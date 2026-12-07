@@ -98,7 +98,7 @@ Akun demo dibuat oleh `HotelDemoSeeder` dengan kata sandi dari `HMS_SEED_PASSWOR
 
 Fase 1 dan Fase 3 sudah selesai dan diuji. Fase 4 sudah mencakup foto inspeksi, tugas per karyawan, dan pencatatan linen. Layar pengaturan kebutuhan linen per tipe kamar kini tersedia di Persediaan, dan hanya pemegang izin `inventory.manage` yang dapat mengubahnya. Yang belum dibangun di antaranya perlengkapan kamar selain linen, dan pengujian end-to-end. Penerbitan kartu saat check-in berjalan otomatis hanya dengan encoder simulasi, dan staf menerbitkan kartu secara manual bila penerbitan gagal. Encoder fisik belum pernah dipakai otomatis sampai integrasi perangkat nyata diuji langsung. Local device bridge dan adapter vendor dikerjakan setelah SDK vendor tersedia. Dokumentasi PDF dan rilis GitHub dikerjakan setelah modul inti stabil.
 
-Tampilan layout bersama kini bergaya minimalis dan terang: sidebar putih dengan garis tipis, header ringan, dan aksen warna biru tua. Halaman yang masih memakai gaya lama di dalam isinya akan disesuaikan secara bertahap.
+Tampilan layout bersama kini bergaya minimalis dan terang: sidebar putih dengan garis tipis, header ringan, dan aksen warna biru tua. Gaya yang sama kini dipakai di seluruh halaman HMS, halaman login, dan halaman profil. Halaman login memakai nama hotel sebagai logo dan label berbahasa Indonesia.
 
 ## 9. Repositori
 

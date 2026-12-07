@@ -8,8 +8,8 @@
         <a href="{{ route('inventory.linen.index') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Kebutuhan linen per tipe kamar</a>
     </div>
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Saldo Persediaan</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Saldo Persediaan</h2>
             <table class="w-full text-sm">
                 <thead class="text-left text-xs uppercase text-slate-500">
                     <tr><th class="py-2">Kode</th><th>Barang</th><th class="text-right">Saldo</th><th class="text-right">Biaya rata-rata (Rp)</th><th class="text-right">Nilai (Rp)</th></tr>
@@ -31,8 +31,8 @@
         </section>
 
         @can('inventory.manage')
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Tambah Barang</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Tambah Barang</h2>
                 <form method="POST" action="{{ route('inventory.items.store') }}" class="space-y-3 text-sm">
                     @csrf
                     <input name="code" required maxlength="20" placeholder="Kode, mis. SAB-001" class="w-full rounded-lg border-slate-300">
@@ -47,8 +47,8 @@
     @can('inventory.manage')
         <div class="grid gap-6 xl:grid-cols-2 mt-6">
             @foreach ($items as $item)
-                <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                    <h3 class="font-semibold text-[#14304F] mb-3">{{ $item->name }} <span class="text-xs text-slate-500">({{ $item->code }})</span></h3>
+                <section class="rounded-xl bg-white border border-slate-200 p-5">
+                    <h3 class="font-medium text-slate-800 mb-3">{{ $item->name }} <span class="text-xs text-slate-500">({{ $item->code }})</span></h3>
 
                     <form method="POST" action="{{ route('inventory.receive', $item) }}" class="space-y-2 text-sm mb-4">
                         @csrf

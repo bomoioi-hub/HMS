@@ -17,7 +17,7 @@
         ];
     @endphp
 
-    <section class="rounded-2xl bg-white border border-slate-200 p-5">
+    <section class="rounded-xl bg-white border border-slate-200 p-5">
         <div class="flex flex-wrap gap-3 text-xs text-slate-600 mb-4">
             @foreach ($statusLabels as $key => $label)
                 <span class="inline-flex items-center gap-2">
@@ -57,7 +57,7 @@
                         @csrf
                         @method('PATCH')
                         <div class="flex justify-between items-baseline">
-                            <p class="font-semibold text-[#14304F]">Kamar {{ $room->number }}</p>
+                            <p class="font-medium text-slate-800">Kamar {{ $room->number }}</p>
                             <p class="text-xs text-slate-500">{{ $statusLabels[$room->status] }}</p>
                         </div>
                         <select name="status" class="w-full rounded-lg border-slate-300 text-sm" @disabled(empty($allowed))>

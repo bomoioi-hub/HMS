@@ -6,7 +6,7 @@
 @section('content')
     @include('hms.accounting._period', ['from' => $from, 'to' => $to])
 
-    <section class="rounded-2xl bg-white border border-slate-200 p-5">
+    <section class="rounded-xl bg-white border border-slate-200 p-5">
         <table class="w-full text-sm">
             <thead class="text-left text-xs uppercase text-slate-500">
                 <tr><th class="py-2">Kode</th><th>Akun</th><th>Jenis</th><th class="text-right">Debit (Rp)</th><th class="text-right">Kredit (Rp)</th></tr>

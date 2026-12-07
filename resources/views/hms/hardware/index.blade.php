@@ -4,7 +4,7 @@
 @section('heading', 'Perangkat Keras')
 
 @section('content')
-    <section class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -50,7 +50,7 @@
 
     <section class="space-y-2">
         <h2 class="text-sm font-semibold text-slate-700">Log Perangkat Terbaru</h2>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+        <div class="rounded-xl border border-slate-200 bg-white p-4 text-sm">
             @forelse ($logs as $log)
                 <div class="flex flex-wrap justify-between gap-2 border-b border-slate-100 py-2 last:border-0">
                     <span class="text-slate-700">{{ $log->device?->name ?? 'Tanpa perangkat' }} — {{ $log->message }}</span>

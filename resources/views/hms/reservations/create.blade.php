@@ -5,7 +5,7 @@
 
 @section('content')
     {{-- Langkah 1: pilih tanggal untuk melihat ketersediaan. --}}
-    <form method="GET" class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-5">
+    <form method="GET" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-5">
         <label class="block">
             <span class="text-sm font-medium text-slate-700">Check-in</span>
             <input type="date" name="check_in_date" value="{{ $checkIn }}" required class="mt-1 rounded-lg border-slate-300 text-sm">
@@ -22,14 +22,14 @@
             @foreach ($availabilityByType as $row)
                 <div class="rounded-xl border border-slate-200 bg-white p-4">
                     <p class="text-xs text-slate-500">{{ $row['type']->name }}</p>
-                    <p class="text-xl font-semibold text-[#14304F]">{{ $row['available'] }} <span class="text-xs font-normal text-slate-500">kamar kosong</span></p>
+                    <p class="text-xl font-medium text-slate-800">{{ $row['available'] }} <span class="text-xs font-normal text-slate-500">kamar kosong</span></p>
                 </div>
             @endforeach
         </div>
     @endif
 
     {{-- Langkah 2: isi data reservasi. --}}
-    <form method="POST" action="{{ route('reservations.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+    <form method="POST" action="{{ route('reservations.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white p-6">
         @csrf
         <label class="block md:col-span-2">
             <span class="text-sm font-medium text-slate-700">Tamu</span>

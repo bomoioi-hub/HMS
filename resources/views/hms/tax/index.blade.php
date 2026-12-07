@@ -5,8 +5,8 @@
 
 @section('content')
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Tarif Aktif Hari Ini</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Tarif Aktif Hari Ini</h2>
             <p class="text-xs text-slate-500 mb-3">Tarif hanya boleh diisi berdasarkan peraturan daerah yang berlaku. Sistem tidak menyimpan persentase pajak bawaan.</p>
             <table class="w-full text-sm">
                 <thead class="text-left text-xs uppercase text-slate-500">
@@ -30,7 +30,7 @@
                 </tbody>
             </table>
 
-            <h3 class="font-semibold text-[#14304F] mt-6 mb-2">Riwayat Tarif</h3>
+            <h3 class="font-medium text-slate-800 mt-6 mb-2">Riwayat Tarif</h3>
             @forelse ($history as $rate)
                 <p class="text-xs border-t border-slate-100 py-1">
                     {{ $rate->category->name }} · {{ $rate->rate_percent }}% · {{ $rate->effective_from->format('d-m-Y') }} s.d. {{ $rate->effective_to?->format('d-m-Y') ?? 'sekarang' }} · {{ $rate->legal_reference }} · oleh {{ $rate->creator?->name }}
@@ -41,8 +41,8 @@
         </section>
 
         @can('tax.configure')
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Tambah Tarif</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Tambah Tarif</h2>
                 <form method="POST" action="{{ route('tax.store') }}" class="space-y-3 text-sm">
                     @csrf
                     <select name="tax_category_id" required class="w-full rounded-lg border-slate-300">

@@ -6,8 +6,8 @@
 @section('content')
     @include('hms.accounting._period', ['from' => $from, 'to' => $to])
 
-    <section class="rounded-2xl bg-white border border-slate-200 p-5 max-w-3xl">
-        <h2 class="font-semibold text-[#14304F] mb-2">Pendapatan</h2>
+    <section class="rounded-xl bg-white border border-slate-200 p-5 max-w-3xl">
+        <h2 class="font-medium text-slate-800 mb-2">Pendapatan</h2>
         <table class="w-full text-sm">
             <tbody>
                 @forelse ($report['revenue'] as $row)
@@ -24,7 +24,7 @@
             </tfoot>
         </table>
 
-        <h2 class="font-semibold text-[#14304F] mt-6 mb-2">Beban</h2>
+        <h2 class="font-medium text-slate-800 mt-6 mb-2">Beban</h2>
         <table class="w-full text-sm">
             <tbody>
                 @forelse ($report['expense'] as $row)
@@ -41,7 +41,7 @@
             </tfoot>
         </table>
 
-        <p class="mt-6 text-base font-semibold text-[#14304F]">
+        <p class="mt-6 text-base font-medium text-slate-800">
             Laba (rugi) bersih: Rp {{ \App\Services\Accounting\Money::display($report['netProfit']) }}
         </p>
     </section>

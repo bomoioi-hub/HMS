@@ -5,8 +5,8 @@
 
 @section('content')
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Tugas Pembersihan Aktif</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Tugas Pembersihan Aktif</h2>
             @forelse ($openTasks as $task)
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 py-3">
                     <div>
@@ -46,8 +46,8 @@
         </section>
 
         <div class="space-y-6">
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Masalah Kamar Terbuka</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Masalah Kamar Terbuka</h2>
                 @forelse ($openIssues as $issue)
                     <div class="py-2 border-b border-slate-100 text-sm">
                         <p>Kamar {{ $issue->room->number }} · {{ $issueTypes[$issue->issue_type] }}</p>
@@ -81,8 +81,8 @@
                 </form>
             </section>
 
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Barang Temuan</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Barang Temuan</h2>
                 @forelse ($storedItems as $item)
                     <div class="py-2 border-b border-slate-100 text-sm">
                         <p>{{ $item->description }}</p>
@@ -113,8 +113,8 @@
             </section>
 
             @can('housekeeping.assign')
-                <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                    <h2 class="font-semibold text-[#14304F] mb-3">Tugaskan Kamar Kotor</h2>
+                <section class="rounded-xl bg-white border border-slate-200 p-5">
+                    <h2 class="font-medium text-slate-800 mb-3">Tugaskan Kamar Kotor</h2>
                     @if ($dirtyRooms->isEmpty())
                         <p class="text-sm text-slate-500">Tidak ada kamar Kosong Kotor.</p>
                     @else
@@ -139,8 +139,8 @@
                 </section>
             @endcan
 
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Menunggu Persetujuan Siap Jual</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Menunggu Persetujuan Siap Jual</h2>
                 @forelse ($readyRooms as $room)
                     <div class="flex items-center justify-between py-2 border-b border-slate-100 text-sm">
                         <span>Kamar {{ $room->number }}</span>

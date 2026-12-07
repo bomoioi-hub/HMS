@@ -4,7 +4,7 @@
 @section('heading', 'Pesanan '.$order->number.' · '.$order->supplier->name)
 
 @section('content')
-    <section class="rounded-2xl bg-white border border-slate-200 p-5">
+    <section class="rounded-xl bg-white border border-slate-200 p-5">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
             <div class="text-sm text-slate-600">
                 <p>Status: <span class="font-semibold">{{ $order->statusLabel() }}</span></p>

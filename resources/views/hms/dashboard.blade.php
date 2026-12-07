@@ -5,9 +5,9 @@
 
 @section('content')
     @php
-        $card = 'rounded-2xl bg-white border border-slate-200 p-5 shadow-sm';
+        $card = 'rounded-xl bg-white border border-slate-200 p-5';
         $label = 'text-xs uppercase tracking-wide text-slate-500';
-        $value = 'mt-2 text-2xl font-semibold text-[#14304F]';
+        $value = 'mt-2 text-2xl font-medium text-slate-800';
         $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
     @endphp
 
@@ -26,7 +26,7 @@
             ] as [$name, $num])
                 <div class="rounded-xl border border-slate-200 bg-white p-4">
                     <p class="text-xs text-slate-500">{{ $name }}</p>
-                    <p class="mt-1 text-xl font-semibold text-[#14304F]">{{ $num }}</p>
+                    <p class="mt-1 text-xl font-medium text-slate-800">{{ $num }}</p>
                 </div>
             @endforeach
         </div>

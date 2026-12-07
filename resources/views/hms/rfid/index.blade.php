@@ -10,10 +10,10 @@
     </div>
 
     <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Kartu aktif</p><p class="text-2xl font-semibold text-[#14304F]">{{ $counts['active'] }}</p></div>
-        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Menunggu verifikasi</p><p class="text-2xl font-semibold text-[#14304F]">{{ $counts['pending'] }}</p></div>
-        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Dicabut</p><p class="text-2xl font-semibold text-[#14304F]">{{ $counts['revoked'] }}</p></div>
-        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Gagal dienkode</p><p class="text-2xl font-semibold text-[#14304F]">{{ $counts['failed'] }}</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Kartu aktif</p><p class="text-2xl font-medium text-slate-800">{{ $counts['active'] }}</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Menunggu verifikasi</p><p class="text-2xl font-medium text-slate-800">{{ $counts['pending'] }}</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Dicabut</p><p class="text-2xl font-medium text-slate-800">{{ $counts['revoked'] }}</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-xs text-slate-500">Gagal dienkode</p><p class="text-2xl font-medium text-slate-800">{{ $counts['failed'] }}</p></div>
     </section>
 
     @can('rfid.issue')
@@ -22,7 +22,7 @@
 
     <section class="space-y-2">
         <h2 class="text-sm font-semibold text-slate-700">Kartu Terdaftar</h2>
-        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                     <tr>
@@ -76,7 +76,7 @@
 
     <section class="space-y-2">
         <h2 class="text-sm font-semibold text-slate-700">Riwayat Penerbitan (termasuk yang gagal)</h2>
-        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                     <tr>
