@@ -100,4 +100,4 @@ Fase 1 dan Fase 3 sudah selesai dan diuji. Fase 4 sudah mencakup foto inspeksi, 
 
 ## 9. Repositori
 
-Repositori Git lokal sudah diinisialisasi dan memiliki cabang `main` dan `develop`. Repositori jarak jauh di GitHub belum dibuat, karena memerlukan nama repositori dan izin dari pemilik akun.
+Repositori GitHub `bomoioi-hub/HMS` sudah dibuat sebagai repositori privat dan dipakai untuk seluruh alur kerja. Cabang `main` dan `develop` tersedia, dan setiap fitur dikerjakan di cabang sendiri lalu dibuka sebagai PR ke `develop`. Merge dilakukan hanya setelah persetujuan eksplisit dari pemilik proyek dan CI pada cabang tersebut berhasil. Dokumen PDF Fase 11 belum dibuat dan tidak termasuk repositori ini.
