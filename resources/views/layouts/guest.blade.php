@@ -18,7 +18,12 @@
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-slate-50">
             <div>
                 <a href="/">
-                    <span class="text-xl font-semibold tracking-tight text-[#14304F]">{{ config('hms.hotel_name') }}</span>
+                    @php($hotelProfile = \App\Models\HotelProfile::current())
+                    @if ($hotelProfile->hasLogo())
+                        <img src="{{ route('hotel.logo') }}" alt="{{ $hotelProfile->name }}" class="h-20 w-auto">
+                    @else
+                        <span class="text-xl font-semibold tracking-tight text-[#14304F]">{{ $hotelProfile->name }}</span>
+                    @endif
                 </a>
             </div>
 

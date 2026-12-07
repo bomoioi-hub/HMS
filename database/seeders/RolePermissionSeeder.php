@@ -53,6 +53,7 @@ class RolePermissionSeeder extends Seeder
         'purchasing.approve' => 'Menyetujui atau menolak pesanan pembelian',
         'purchasing.approve_high' => 'Menyetujui tingkat kedua pesanan pembelian bernilai tinggi',
         'rates.manage' => 'Mengelola kalender tarif musiman dan menetapkan tarif manual reservasi',
+        'settings.manage' => 'Mengatur nama dan logo hotel',
     ];
 
     /** @var array<string, list<string>> */

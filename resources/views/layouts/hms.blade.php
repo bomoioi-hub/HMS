@@ -13,7 +13,12 @@
     {{-- Sidebar --}}
     <aside class="hidden lg:flex lg:w-60 lg:flex-col bg-white border-r border-slate-200 text-slate-600 fixed inset-y-0 left-0">
         <div class="h-14 flex items-center px-5">
-            <span class="text-[#14304F] font-semibold tracking-tight">{{ config('hms.hotel_name') }}</span>
+            @php($hotelProfile = \App\Models\HotelProfile::current())
+            @if ($hotelProfile->hasLogo())
+                <img src="{{ route('hotel.logo') }}" alt="{{ $hotelProfile->name }}" class="h-8 w-auto">
+            @else
+                <span class="text-[#14304F] font-semibold tracking-tight">{{ $hotelProfile->name }}</span>
+            @endif
         </div>
         <nav class="flex-1 px-3 py-4 space-y-1 text-sm">
             @can('dashboard.view')
@@ -69,6 +74,10 @@
             @endcan
             @can('hardware.view')
                 <a href="{{ route('hardware.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('hardware.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Perangkat Keras</a>
+            @endcan
+            @can('settings.manage')
+                <p class="px-3 pt-5 pb-1 text-[11px] uppercase tracking-widest text-slate-400">Pengaturan</p>
+                <a href="{{ route('settings.hotel.edit') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('settings.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Profil Hotel</a>
             @endcan
         </nav>
         <div class="px-5 py-3 text-xs text-slate-400 border-t border-slate-100">
