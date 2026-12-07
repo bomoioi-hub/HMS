@@ -30,7 +30,7 @@
         </div>
     </div>
 
-    <div class="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="min-w-full text-xs">
             <thead class="bg-slate-50 text-slate-600">
                 <tr>

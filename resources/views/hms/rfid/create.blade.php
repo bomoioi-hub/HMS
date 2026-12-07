@@ -10,7 +10,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('rfid.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+    <form method="POST" action="{{ route('rfid.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white p-6">
         @csrf
         <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
 

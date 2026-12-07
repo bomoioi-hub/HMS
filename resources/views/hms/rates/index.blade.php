@@ -5,8 +5,8 @@
 
 @section('content')
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Periode Tarif</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Periode Tarif</h2>
             <p class="text-xs text-slate-500 mb-3">Malam yang tidak termasuk periode mana pun memakai tarif dasar tipe kamar. Tarif reservasi yang sudah dibuat tidak berubah jika periode diubah kemudian.</p>
             <table class="w-full text-sm">
                 <thead class="text-left text-xs uppercase text-slate-500">
@@ -47,8 +47,8 @@
             </table>
         </section>
 
-        <section class="rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Tambah Periode</h2>
+        <section class="rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Tambah Periode</h2>
             <form method="POST" action="{{ route('rates.store') }}" class="space-y-3 text-sm">
                 @csrf
                 <select name="room_type_id" required class="w-full rounded-lg border-slate-300">

@@ -6,7 +6,7 @@
 @section('content')
     @include('hms.accounting._period', ['from' => $from, 'to' => $to])
 
-    <section class="rounded-2xl bg-white border border-slate-200 p-5">
+    <section class="rounded-xl bg-white border border-slate-200 p-5">
         <p class="text-sm text-slate-600 mb-3">
             Saldo normal akun ini bersisi {{ $report['account']->normalSide() === 'debit' ? 'debit' : 'kredit' }}.
             Saldo awal periode: Rp {{ \App\Services\Accounting\Money::display($report['opening']) }}.

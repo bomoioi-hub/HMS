@@ -5,8 +5,8 @@
 
 @section('content')
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Denah Meja</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Denah Meja</h2>
             <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                 @foreach ($tables as $table)
                     @php($open = $table->orders->first())
@@ -28,8 +28,8 @@
         </section>
 
         <div class="space-y-6">
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Pesanan Tanpa Meja</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Pesanan Tanpa Meja</h2>
                 <form method="POST" action="{{ route('restaurant.orders.open') }}" class="space-y-2">
                     @csrf
                     <input name="guest_name" required maxlength="150" placeholder="Nama tamu" class="w-full rounded-lg border-slate-300 text-sm">
@@ -37,8 +37,8 @@
                 </form>
             </section>
 
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Pesanan Terbuka</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Pesanan Terbuka</h2>
                 @forelse ($openOrders as $order)
                     <a href="{{ route('restaurant.orders.show', $order) }}" class="block border-b border-slate-100 py-2 text-sm hover:text-[#14304F]">
                         {{ $order->code }} · {{ $order->table?->name ?? $order->guest_name }}

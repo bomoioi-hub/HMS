@@ -4,7 +4,7 @@
 @section('heading', 'Inspeksi Kamar '.$task->room->number)
 
 @section('content')
-    <section class="max-w-2xl rounded-2xl bg-white border border-slate-200 p-6">
+    <section class="max-w-2xl rounded-xl bg-white border border-slate-200 p-6">
         <p class="text-sm text-slate-600 mb-4">
             Dibersihkan oleh {{ $task->assignee?->name ?? 'staf tidak diketahui' }}.
             Setiap inspeksi wajib disertai foto kamar. Temuan yang gagal wajib dicatat.

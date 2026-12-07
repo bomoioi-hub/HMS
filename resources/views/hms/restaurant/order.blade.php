@@ -6,8 +6,8 @@
 @section('content')
     @php($isOpen = $order->status === \App\Models\RestaurantOrder::STATUS_OPEN)
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Item Pesanan</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Item Pesanan</h2>
             @forelse ($order->items as $item)
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-sm">
                     <div>
@@ -34,7 +34,7 @@
             @if ((float) $order->tax_amount > 0)
                 <p class="text-right text-sm">PBJT Makanan dan/atau Minuman: Rp {{ number_format((float) $order->tax_amount, 0, ',', '.') }}</p>
             @endif
-            <p class="text-right font-semibold text-[#14304F]">Total: Rp {{ number_format((float) $subtotal + (float) $order->service_amount + (float) $order->tax_amount, 0, ',', '.') }}</p>
+            <p class="text-right font-medium text-slate-800">Total: Rp {{ number_format((float) $subtotal + (float) $order->service_amount + (float) $order->tax_amount, 0, ',', '.') }}</p>
 
             @if ($isOpen)
                 <form method="POST" action="{{ route('restaurant.orders.kot', $order) }}" class="mt-4">
@@ -46,8 +46,8 @@
 
         <div class="space-y-6">
             @if ($isOpen)
-                <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                    <h2 class="font-semibold text-[#14304F] mb-3">Tambah Item</h2>
+                <section class="rounded-xl bg-white border border-slate-200 p-5">
+                    <h2 class="font-medium text-slate-800 mb-3">Tambah Item</h2>
                     @foreach ($categories as $category)
                         <p class="text-xs uppercase tracking-wider text-slate-400 mt-3 mb-1">{{ $category->name }}</p>
                         @foreach ($category->items as $menu)
@@ -62,8 +62,8 @@
                     @endforeach
                 </section>
 
-                <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                    <h2 class="font-semibold text-[#14304F] mb-3">Pembayaran</h2>
+                <section class="rounded-xl bg-white border border-slate-200 p-5">
+                    <h2 class="font-medium text-slate-800 mb-3">Pembayaran</h2>
                     <form method="POST" action="{{ route('restaurant.orders.pay', $order) }}" class="flex gap-2">
                         @csrf
                         <select name="payment_method" class="flex-1 rounded-lg border-slate-300 text-sm">
@@ -86,7 +86,7 @@
                     </form>
                 </section>
             @else
-                <section class="rounded-2xl bg-white border border-slate-200 p-5 text-sm">
+                <section class="rounded-xl bg-white border border-slate-200 p-5 text-sm">
                     Pesanan ini sudah ditutup: <strong>{{ \App\Models\RestaurantOrder::STATUS_LABELS[$order->status] }}</strong>
                 </section>
             @endif

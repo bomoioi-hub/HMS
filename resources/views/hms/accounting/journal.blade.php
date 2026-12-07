@@ -7,10 +7,10 @@
     @include('hms.accounting._period', ['from' => $from, 'to' => $to])
 
     @forelse ($entries as $entry)
-        <section class="rounded-2xl bg-white border border-slate-200 p-4 mb-4">
+        <section class="rounded-xl bg-white border border-slate-200 p-4 mb-4">
             <header class="flex flex-wrap justify-between gap-2 text-sm">
                 <p>
-                    <span class="font-semibold text-[#14304F]">Jurnal #{{ $entry->id }}</span>
+                    <span class="font-medium text-slate-800">Jurnal #{{ $entry->id }}</span>
                     · {{ $entry->entry_date->format('d-m-Y') }} · {{ $entry->description }}
                 </p>
                 <p class="text-xs text-slate-500">

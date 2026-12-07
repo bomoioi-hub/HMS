@@ -11,22 +11,22 @@
     @endphp
 
     <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs uppercase tracking-wide text-slate-500">Tamu</p>
-            <p class="mt-2 text-lg font-semibold text-[#14304F]">{{ $reservation->guest->full_name }}</p>
+            <p class="mt-2 text-lg font-medium text-slate-800">{{ $reservation->guest->full_name }}</p>
             <p class="text-xs text-slate-500">{{ $reservation->guest->is_vip ? 'Tamu VIP' : 'Tamu reguler' }}</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs uppercase tracking-wide text-slate-500">Kamar</p>
-            <p class="mt-2 text-lg font-semibold text-[#14304F]">{{ $reservation->room?->number ?? '—' }}</p>
+            <p class="mt-2 text-lg font-medium text-slate-800">{{ $reservation->room?->number ?? '—' }}</p>
             <p class="text-xs text-slate-500">{{ $reservation->check_in_date->format('d-m-Y') }} s.d. {{ $reservation->check_out_date->format('d-m-Y') }} · {{ $reservation->nights() }} malam</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5">
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs uppercase tracking-wide text-slate-500">Status reservasi</p>
-            <p class="mt-2 text-lg font-semibold text-[#14304F]">{{ $reservation->statusLabel() }}</p>
+            <p class="mt-2 text-lg font-medium text-slate-800">{{ $reservation->statusLabel() }}</p>
             <p class="text-xs text-slate-500">Folio: {{ $folio->isOpen() ? 'terbuka' : 'ditutup '.$folio->closed_at?->timezone('Asia/Jakarta')->format('d-m-Y H:i') }}</p>
         </div>
-        <div class="rounded-2xl border p-5 {{ $owed > 0 ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50' }}">
+        <div class="rounded-xl border p-5 {{ $owed > 0 ? 'border-rose-200 bg-rose-50' : 'border-emerald-200 bg-emerald-50' }}">
             <p class="text-xs uppercase tracking-wide text-slate-600">Saldo</p>
             <p class="mt-2 text-2xl font-semibold {{ $owed > 0 ? 'text-rose-800' : 'text-emerald-800' }}">{{ $rp($balance) }}</p>
             <p class="text-xs text-slate-600">{{ $owed > 0 ? 'Tagihan belum lunas' : ($owed < 0 ? 'Kelebihan bayar' : 'Lunas') }}</p>
@@ -42,7 +42,7 @@
         @endcan
     @endif
 
-    <section class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -88,7 +88,7 @@
     @can('folio.post')
         @if ($folio->isOpen())
             <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
                     @csrf
                     <input type="hidden" name="kind" value="charge">
                     <h2 class="text-sm font-semibold text-slate-700">Catat Biaya</h2>
@@ -102,7 +102,7 @@
                     <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800">Tambahkan Biaya</button>
                 </form>
 
-                <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
                     @csrf
                     <input type="hidden" name="kind" value="payment">
                     <h2 class="text-sm font-semibold text-slate-700">Catat Pembayaran</h2>
@@ -117,7 +117,7 @@
                     <button class="rounded-lg bg-emerald-700 px-4 py-2 text-sm text-white hover:bg-emerald-800">Catat Pembayaran</button>
                 </form>
 
-                <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
                     @csrf
                     <input type="hidden" name="kind" value="deposit_refund">
                     <h2 class="text-sm font-semibold text-slate-700">Kembalikan Deposit</h2>

@@ -5,21 +5,21 @@
 
 @section('content')
     <div class="grid gap-4 md:grid-cols-3">
-        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
             <p class="text-xs uppercase tracking-wide text-slate-500">Reservasi aktif</p>
-            <p class="mt-1 text-2xl font-semibold text-[#14304F]">{{ $summary['totals']['reservations'] }}</p>
+            <p class="mt-1 text-2xl font-medium text-slate-800">{{ $summary['totals']['reservations'] }}</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
             <p class="text-xs uppercase tracking-wide text-slate-500">Kamar berbeda</p>
-            <p class="mt-1 text-2xl font-semibold text-[#14304F]">{{ $summary['totals']['rooms'] }}</p>
+            <p class="mt-1 text-2xl font-medium text-slate-800">{{ $summary['totals']['rooms'] }}</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
             <p class="text-xs uppercase tracking-wide text-slate-500">Total malam kamar</p>
-            <p class="mt-1 text-2xl font-semibold text-[#14304F]">{{ $summary['totals']['room_nights'] }}</p>
+            <p class="mt-1 text-2xl font-medium text-slate-800">{{ $summary['totals']['room_nights'] }}</p>
         </div>
     </div>
 
-    <div class="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>

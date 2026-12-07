@@ -5,8 +5,8 @@
 
 @section('content')
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Daftar Pemasok</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Daftar Pemasok</h2>
             <table class="w-full text-sm">
                 <thead class="text-left text-xs uppercase text-slate-500">
                     <tr><th class="py-2">Kode</th><th>Pemasok</th><th class="text-right">Utang (Rp)</th></tr>
@@ -45,8 +45,8 @@
         </section>
 
         @can('inventory.manage')
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">Tambah Pemasok</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">Tambah Pemasok</h2>
                 <form method="POST" action="{{ route('suppliers.store') }}" class="space-y-3 text-sm">
                     @csrf
                     <input name="code" required maxlength="20" placeholder="Kode, mis. PMS-001" class="w-full rounded-lg border-slate-300">

@@ -4,7 +4,7 @@
 @section('heading', 'Riwayat · '.$item->name.' ('.$item->code.')')
 
 @section('content')
-    <section class="rounded-2xl bg-white border border-slate-200 p-5">
+    <section class="rounded-xl bg-white border border-slate-200 p-5">
         <p class="text-sm text-slate-600 mb-3">
             Saldo saat ini {{ number_format((float) $item->on_hand, 3, ',', '.') }} {{ $item->unit }}, nilai Rp {{ \App\Services\Accounting\Money::display($item->stock_value) }}.
         </p>

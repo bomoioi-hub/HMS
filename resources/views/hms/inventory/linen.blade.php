@@ -5,8 +5,8 @@
 
 @section('content')
     <div class="grid gap-6 xl:grid-cols-3">
-        <section class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
-            <h2 class="font-semibold text-[#14304F] mb-3">Kebutuhan per Pembersihan</h2>
+        <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
+            <h2 class="font-medium text-slate-800 mb-3">Kebutuhan per Pembersihan</h2>
             <p class="text-xs text-slate-500 mb-3">Jumlah ini dikeluarkan dari persediaan setiap kali staf mencatat linen pada tugas pembersihan kamar bertipe tersebut.</p>
             @forelse ($roomTypes as $type)
                 <div class="mb-4 rounded-xl border border-slate-100 p-3">
@@ -44,8 +44,8 @@
         </section>
 
         @can('inventory.manage')
-            <section class="rounded-2xl bg-white border border-slate-200 p-5 h-fit">
-                <h2 class="font-semibold text-[#14304F] mb-3">Tetapkan Kebutuhan</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5 h-fit">
+                <h2 class="font-medium text-slate-800 mb-3">Tetapkan Kebutuhan</h2>
                 <p class="text-xs text-slate-500 mb-3">Jika barang sudah ada untuk tipe kamar tersebut, jumlahnya diganti dengan nilai baru.</p>
                 <form method="POST" action="{{ route('inventory.linen.store') }}" class="space-y-3">
                     @csrf

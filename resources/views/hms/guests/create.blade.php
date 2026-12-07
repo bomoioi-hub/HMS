@@ -4,7 +4,7 @@
 @section('heading', 'Tamu Baru')
 
 @section('content')
-    <form method="POST" action="{{ route('guests.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+    <form method="POST" action="{{ route('guests.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white p-6">
         @csrf
         <label class="block md:col-span-2">
             <span class="text-sm font-medium text-slate-700">Nama lengkap</span>

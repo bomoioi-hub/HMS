@@ -6,8 +6,8 @@
 @section('content')
     <div class="grid gap-6 md:grid-cols-2">
         @foreach ($stationLabels as $station => $label)
-            <section class="rounded-2xl bg-white border border-slate-200 p-5">
-                <h2 class="font-semibold text-[#14304F] mb-3">{{ $label }}</h2>
+            <section class="rounded-xl bg-white border border-slate-200 p-5">
+                <h2 class="font-medium text-slate-800 mb-3">{{ $label }}</h2>
                 @forelse (($itemsByStation[$station] ?? collect()) as $item)
                     <div class="flex items-center justify-between border-b border-slate-100 py-2 text-sm">
                         <div>
