@@ -6,6 +6,7 @@ use App\Http\Controllers\Hms\FolioController;
 use App\Http\Controllers\Hms\FrontOfficeController;
 use App\Http\Controllers\Hms\GuestController;
 use App\Http\Controllers\Hms\HardwareController;
+use App\Http\Controllers\Hms\HotelProfileController;
 use App\Http\Controllers\Hms\HousekeepingController;
 use App\Http\Controllers\Hms\HousekeepingIssueController;
 use App\Http\Controllers\Hms\InventoryController;
@@ -26,6 +27,8 @@ use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
+
+Route::get('/logo-hotel', [HotelProfileController::class, 'logo'])->name('hotel.logo');
 
 Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // Setiap rute dijaga izin spesifik (backend). Antarmuka juga menyembunyikan menu
@@ -128,6 +131,11 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:restaurant.order')->name('restaurant.items.cancel');
     Route::post('/restoran/item/{item}/sajikan', [RestaurantController::class, 'serveItem'])
         ->middleware('permission:restaurant.order')->name('restaurant.items.serve');
+
+    Route::get('/pengaturan-hotel', [HotelProfileController::class, 'edit'])
+        ->middleware('permission:settings.manage')->name('settings.hotel.edit');
+    Route::put('/pengaturan-hotel', [HotelProfileController::class, 'update'])
+        ->middleware('permission:settings.manage')->name('settings.hotel.update');
 
     Route::prefix('persediaan')->name('inventory.')->middleware('permission:inventory.view')->group(function () {
         Route::get('/', [InventoryController::class, 'index'])->name('index');
