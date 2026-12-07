@@ -53,7 +53,7 @@
                             @php $night = $room['nights'][$date] ?? null; @endphp
                             <td class="px-1 py-1 text-center">
                                 @if ($night)
-                                    <span class="block rounded border px-1 py-1 {{ $statusStyles[$night['status']] ?? '' }}" title="{{ $statusLabels[$night['status']] ?? $night['status'] }}">{{ $night['code'] }}</span>
+                                    <span class="block whitespace-nowrap rounded border px-1 py-1 {{ $statusStyles[$night['status']] ?? '' }}" title="{{ $statusLabels[$night['status']] ?? $night['status'] }}">{{ $night['code'] }}</span>
                                 @endif
                             </td>
                         @endforeach
