@@ -15,13 +15,14 @@ class InventoryItem extends Model
     /** @use HasFactory<InventoryItemFactory> */
     use HasFactory;
 
-    protected $fillable = ['code', 'name', 'unit', 'on_hand', 'stock_value', 'is_active'];
+    protected $fillable = ['code', 'name', 'unit', 'on_hand', 'stock_value', 'minimum_quantity', 'is_active'];
 
     protected function casts(): array
     {
         return [
             'on_hand' => 'decimal:3',
             'stock_value' => 'decimal:2',
+            'minimum_quantity' => 'decimal:3',
             'is_active' => 'boolean',
         ];
     }
@@ -29,6 +30,14 @@ class InventoryItem extends Model
     public function movements(): HasMany
     {
         return $this->hasMany(StockMovement::class)->orderByDesc('id');
+    }
+
+    /** Aktif, memiliki stok minimum, dan saldonya sudah sama dengan atau di bawah batas tersebut. */
+    public function isLowStock(): bool
+    {
+        return $this->is_active
+            && $this->minimum_quantity !== null
+            && (float) $this->on_hand <= (float) $this->minimum_quantity;
     }
 
     /** Biaya rata-rata per satuan, dibulatkan ke sen. Nol jika saldo kosong. */

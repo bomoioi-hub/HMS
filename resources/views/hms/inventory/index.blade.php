@@ -7,6 +7,17 @@
     <div class="mb-4 flex justify-end">
         <a href="{{ route('inventory.linen.index') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Kebutuhan linen per tipe kamar</a>
     </div>
+    @if ($lowStockItems->isNotEmpty())
+        <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p class="font-medium">Stok menipis: {{ $lowStockItems->count() }} barang sudah sama dengan atau di bawah stok minimum.</p>
+            <ul class="mt-1 list-disc pl-5">
+                @foreach ($lowStockItems as $lowItem)
+                    <li>{{ $lowItem->name }} ({{ $lowItem->code }}): saldo {{ number_format((float) $lowItem->on_hand, 3, ',', '.') }} {{ $lowItem->unit }}, minimum {{ number_format((float) $lowItem->minimum_quantity, 3, ',', '.') }} {{ $lowItem->unit }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="grid gap-6 xl:grid-cols-3">
         <section class="xl:col-span-2 rounded-xl bg-white border border-slate-200 p-5">
             <h2 class="font-medium text-slate-800 mb-3">Saldo Persediaan</h2>
@@ -18,7 +29,15 @@
                     @forelse ($items as $item)
                         <tr class="border-t border-slate-100 align-top">
                             <td class="py-2">{{ $item->code }}</td>
-                            <td><a href="{{ route('inventory.show', $item) }}" class="text-[#14304F] underline">{{ $item->name }}</a></td>
+                            <td>
+                                <a href="{{ route('inventory.show', $item) }}" class="text-[#14304F] underline">{{ $item->name }}</a>
+                                @unless ($item->is_active)
+                                    <span class="ms-1 text-xs text-slate-500">(nonaktif)</span>
+                                @endunless
+                                @if ($item->isLowStock())
+                                    <span class="ms-1 text-xs text-amber-700">(stok menipis)</span>
+                                @endif
+                            </td>
                             <td class="text-right">{{ number_format((float) $item->on_hand, 3, ',', '.') }} {{ $item->unit }}</td>
                             <td class="text-right">{{ \App\Services\Accounting\Money::display($item->averageCost()) }}</td>
                             <td class="text-right">{{ \App\Services\Accounting\Money::display($item->stock_value) }}</td>
@@ -49,6 +68,24 @@
             @foreach ($items as $item)
                 <section class="rounded-xl bg-white border border-slate-200 p-5">
                     <h3 class="font-medium text-slate-800 mb-3">{{ $item->name }} <span class="text-xs text-slate-500">({{ $item->code }})</span></h3>
+
+                    <form method="POST" action="{{ route('inventory.items.update', $item) }}" class="space-y-2 text-sm mb-4">
+                        @csrf
+                        @method('PUT')
+                        <p class="text-xs font-medium text-slate-600">Data barang</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input name="name" value="{{ $item->name }}" required maxlength="120" class="rounded-lg border-slate-300">
+                            <input name="unit" value="{{ $item->unit }}" required maxlength="20" class="rounded-lg border-slate-300">
+                        </div>
+                        <input name="minimum_quantity" type="number" step="0.001" min="0" value="{{ $item->minimum_quantity !== null ? (float) $item->minimum_quantity : '' }}" placeholder="Stok minimum (kosongkan jika tidak perlu)" class="w-full rounded-lg border-slate-300">
+                        <button class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Simpan Data</button>
+                    </form>
+
+                    <form method="POST" action="{{ route('inventory.items.status', $item) }}" class="mb-4 text-sm">
+                        @csrf
+                        <input type="hidden" name="is_active" value="{{ $item->is_active ? 0 : 1 }}">
+                        <button class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">{{ $item->is_active ? 'Nonaktifkan barang' : 'Aktifkan kembali' }}</button>
+                    </form>
 
                     <form method="POST" action="{{ route('inventory.receive', $item) }}" class="space-y-2 text-sm mb-4">
                         @csrf

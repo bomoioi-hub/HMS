@@ -204,6 +204,50 @@ class InventoryService
     }
 
     /**
+     * Mengubah nama, satuan, dan stok minimum. Saldo dan biaya tidak pernah berubah di sini,
+     * karena keduanya hanya boleh berubah lewat penerimaan, pemakaian, atau stock opname.
+     */
+    public function updateItem(InventoryItem $item, string $name, string $unit, ?string $minimumQuantity, User $actor): InventoryItem
+    {
+        $this->assertCanManage($actor);
+
+        if ($minimumQuantity !== null && Money::toMilli($minimumQuantity) < 0) {
+            throw new BusinessRuleException('Stok minimum tidak boleh negatif.');
+        }
+
+        $item->update([
+            'name' => $name,
+            'unit' => $unit,
+            'minimum_quantity' => $minimumQuantity,
+        ]);
+
+        $this->audit->log('inventory.item_updated', $item, [
+            'item' => $item->code,
+            'minimum_quantity' => $minimumQuantity,
+        ]);
+
+        return $item;
+    }
+
+    /**
+     * Menonaktifkan atau mengaktifkan kembali barang. Barang nonaktif tidak dapat diterima,
+     * dipakai, atau dihitung, tetapi riwayat dan saldonya tetap tersimpan.
+     */
+    public function setActive(InventoryItem $item, bool $active, User $actor): InventoryItem
+    {
+        $this->assertCanManage($actor);
+
+        $item->update(['is_active' => $active]);
+
+        $this->audit->log('inventory.item_status_changed', $item, [
+            'item' => $item->code,
+            'is_active' => $active,
+        ]);
+
+        return $item;
+    }
+
+    /**
      * Stock opname: menyesuaikan saldo sistem dengan hasil hitung fisik. Selisih kurang dibebankan
      * dengan biaya rata-rata, lalu dijurnal ke Beban Selisih Stock Opname. Selisih lebih dinilai dengan
      * biaya rata-rata saat ini. Jika saldo sebelumnya kosong, biaya satuan wajib diisi.
