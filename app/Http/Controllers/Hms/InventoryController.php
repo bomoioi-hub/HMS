@@ -40,10 +40,10 @@ class InventoryController extends Controller
     public function storeItem(Request $request, InventoryService $inventory): RedirectResponse
     {
         $validated = $request->validate([
-            'code' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'max:20', 'unique:inventory_items,code'],
             'name' => ['required', 'string', 'max:120'],
             'unit' => ['required', 'string', 'max:20'],
-        ]);
+        ], ['code.unique' => 'Kode barang sudah dipakai.']);
 
         try {
             $inventory->createItem($validated['code'], $validated['name'], $validated['unit'], $request->user());

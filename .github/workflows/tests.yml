@@ -3,7 +3,8 @@ name: Tests
 on:
   push:
     branches:
-      - master
+      - main
+      - develop
       - '*.x'
   pull_request:
   schedule:

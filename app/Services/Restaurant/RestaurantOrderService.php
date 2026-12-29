@@ -74,7 +74,6 @@ class RestaurantOrderService
     public function addItem(RestaurantOrder $order, MenuItem $menuItem, int $quantity, ?string $notes, User $actor): RestaurantOrderItem
     {
         $this->assertCanOrder($actor);
-        $this->assertOpen($order);
 
         if (! $menuItem->is_active || ! $menuItem->is_available) {
             throw new BusinessRuleException($menuItem->name.' sedang tidak tersedia.');
@@ -87,17 +86,21 @@ class RestaurantOrderService
         $unitPrice = (float) $menuItem->price;
         $lineTotal = number_format(round($unitPrice * $quantity, 2), 2, '.', '');
 
-        return RestaurantOrderItem::create([
-            'restaurant_order_id' => $order->id,
-            'menu_item_id' => $menuItem->id,
-            'item_name' => $menuItem->name,
-            'unit_price' => number_format($unitPrice, 2, '.', ''),
-            'quantity' => $quantity,
-            'line_total' => $lineTotal,
-            'station' => $menuItem->station,
-            'kitchen_status' => RestaurantOrderItem::PENDING,
-            'notes' => $notes,
-        ]);
+        return DB::transaction(function () use ($order, $menuItem, $quantity, $notes, $unitPrice, $lineTotal) {
+            $this->lockOpenOrder($order);
+
+            return RestaurantOrderItem::create([
+                'restaurant_order_id' => $order->id,
+                'menu_item_id' => $menuItem->id,
+                'item_name' => $menuItem->name,
+                'unit_price' => number_format($unitPrice, 2, '.', ''),
+                'quantity' => $quantity,
+                'line_total' => $lineTotal,
+                'station' => $menuItem->station,
+                'kitchen_status' => RestaurantOrderItem::PENDING,
+                'notes' => $notes,
+            ]);
+        });
     }
 
     /**
@@ -106,9 +109,10 @@ class RestaurantOrderService
     public function sendKot(RestaurantOrder $order, User $actor): array
     {
         $this->assertCanOrder($actor);
-        $this->assertOpen($order);
 
         return DB::transaction(function () use ($order, $actor) {
+            $this->lockOpenOrder($order);
+
             $pending = $order->items()->where('kitchen_status', RestaurantOrderItem::PENDING)->get();
 
             if ($pending->isEmpty()) {
@@ -177,15 +181,40 @@ class RestaurantOrderService
     public function cancelPendingItem(RestaurantOrderItem $item, User $actor): RestaurantOrderItem
     {
         $this->assertCanOrder($actor);
-        $this->assertOpen($item->order);
 
-        if ($item->kitchen_status !== RestaurantOrderItem::PENDING) {
-            throw new BusinessRuleException('Item yang sudah dikirim ke dapur tidak dapat dibatalkan.');
-        }
+        return DB::transaction(function () use ($item) {
+            $this->lockOpenOrder($item->order);
+            $item->refresh();
 
-        $item->update(['kitchen_status' => RestaurantOrderItem::CANCELLED]);
+            if ($item->kitchen_status !== RestaurantOrderItem::PENDING) {
+                throw new BusinessRuleException('Item yang sudah dikirim ke dapur tidak dapat dibatalkan.');
+            }
 
-        return $item->refresh();
+            $item->update(['kitchen_status' => RestaurantOrderItem::CANCELLED]);
+
+            return $item->refresh();
+        });
+    }
+
+    /** Pesanan tanpa item aktif dapat dibatalkan agar mejanya tidak tertahan. */
+    public function cancelEmptyOrder(RestaurantOrder $order, User $actor): RestaurantOrder
+    {
+        $this->assertCanOrder($actor);
+
+        return DB::transaction(function () use ($order, $actor) {
+            $this->lockOpenOrder($order);
+
+            if ($order->items()->where('kitchen_status', '!=', RestaurantOrderItem::CANCELLED)->exists()) {
+                throw new BusinessRuleException('Pesanan yang masih memiliki item tidak dapat dibatalkan.');
+            }
+
+            $order->update(['status' => RestaurantOrder::STATUS_CANCELLED, 'closed_at' => now()]);
+            $this->releaseTable($order);
+
+            $this->audit->log('restaurant.order_cancelled', $order, ['by' => $actor->name]);
+
+            return $order;
+        });
     }
 
     /** Total yang dibayar tamu: subtotal item, service charge, dan PBJT yang sudah ditetapkan. */
@@ -233,13 +262,14 @@ class RestaurantOrderService
     public function pay(RestaurantOrder $order, string $method, User $actor): RestaurantOrder
     {
         $this->assertCanPay($actor);
-        $this->assertOpen($order);
-        $this->assertReadyToClose($order, $method);
 
-        $charges = $this->charges($order);
-        $subtotal = $this->subtotal($order);
+        return DB::transaction(function () use ($order, $method, $actor) {
+            $this->lockOpenOrder($order);
+            $this->assertReadyToClose($order, $method);
 
-        return DB::transaction(function () use ($order, $method, $actor, $charges, $subtotal) {
+            $charges = $this->charges($order);
+            $subtotal = $this->subtotal($order);
+
             $order->update([
                 'status' => RestaurantOrder::STATUS_PAID,
                 'payment_method' => $method,
@@ -271,8 +301,6 @@ class RestaurantOrderService
     public function chargeToRoom(RestaurantOrder $order, Reservation $reservation, User $actor): RestaurantOrder
     {
         $this->assertCanPay($actor);
-        $this->assertOpen($order);
-        $this->assertReadyToClose($order, null);
 
         if ($reservation->status !== Reservation::CHECKED_IN) {
             throw new BusinessRuleException('Biaya hanya dapat dibebankan ke tamu yang sedang check-in.');
@@ -283,10 +311,13 @@ class RestaurantOrderService
             throw new BusinessRuleException('Folio tamu tidak tersedia.');
         }
 
-        $charges = $this->charges($order);
-        $subtotal = $this->subtotal($order);
+        return DB::transaction(function () use ($order, $reservation, $folio, $actor) {
+            $this->lockOpenOrder($order);
+            $this->assertReadyToClose($order, null);
 
-        return DB::transaction(function () use ($order, $reservation, $folio, $actor, $charges, $subtotal) {
+            $charges = $this->charges($order);
+            $subtotal = $this->subtotal($order);
+
             $this->folios->post($folio, 'charge', 'restaurant', 'Pesanan restoran '.$order->code, $subtotal, $actor);
 
             // Nominal nol tidak dicatat di folio, karena folio menolak nominal nol.
@@ -356,8 +387,12 @@ class RestaurantOrderService
         }
     }
 
-    private function assertOpen(RestaurantOrder $order): void
+    /** Status dibaca ulang setelah baris dikunci, agar permintaan ganda tidak menutup pesanan dua kali. */
+    private function lockOpenOrder(RestaurantOrder $order): void
     {
+        RestaurantOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+        $order->refresh();
+
         if ($order->status !== RestaurantOrder::STATUS_OPEN) {
             throw new BusinessRuleException('Pesanan '.$order->code.' sudah ditutup.');
         }

@@ -123,6 +123,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:restaurant.order')->name('restaurant.orders.items.add');
     Route::post('/restoran/pesanan/{order}/kot', [RestaurantController::class, 'sendKot'])
         ->middleware('permission:restaurant.order')->name('restaurant.orders.kot');
+    Route::post('/restoran/pesanan/{order}/batal', [RestaurantController::class, 'cancelOrder'])
+        ->middleware('permission:restaurant.order')->name('restaurant.orders.cancel');
     Route::post('/restoran/pesanan/{order}/bayar', [RestaurantController::class, 'pay'])
         ->middleware(['permission:restaurant.pay', 'throttle:30,1'])->name('restaurant.orders.pay');
     Route::post('/restoran/pesanan/{order}/bebankan', [RestaurantController::class, 'chargeToRoom'])

@@ -44,13 +44,13 @@ class RoomSupplyController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('inventory.linen.index')->with('status', 'Kebutuhan linen disimpan.');
+        return redirect()->route('inventory.linen.index')->with('success', 'Kebutuhan linen disimpan.');
     }
 
     public function destroy(Request $request, RoomTypeSupply $supply, RoomSupplyService $service): RedirectResponse
     {
         $service->removeRequirement($supply, $request->user());
 
-        return redirect()->route('inventory.linen.index')->with('status', 'Kebutuhan linen dihapus.');
+        return redirect()->route('inventory.linen.index')->with('success', 'Kebutuhan linen dihapus.');
     }
 }

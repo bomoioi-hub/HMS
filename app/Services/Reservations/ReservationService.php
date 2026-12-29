@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Rfid\RfidCardService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ class ReservationService
         private readonly AvailabilityService $availability,
         private readonly AuditLogger $audit,
         private readonly SeasonalRateService $seasonalRates,
+        private readonly RfidCardService $cards,
     ) {}
 
     /**
@@ -205,19 +207,27 @@ class ReservationService
 
     public function cancel(Reservation $reservation, User $actor, string $reason): Reservation
     {
-        if (! in_array($reservation->status, Reservation::BLOCKING_STATUSES, true)) {
-            throw new BusinessRuleException('Reservasi dengan status '.$reservation->statusLabel().' tidak dapat dibatalkan.');
-        }
-
-        if ($reservation->status === Reservation::CHECKED_IN) {
-            throw new BusinessRuleException('Tamu sudah check-in. Gunakan proses check-out, bukan pembatalan.');
-        }
-
         return DB::transaction(function () use ($reservation, $reason) {
+            $this->lockAndRefresh($reservation);
+
+            if (! in_array($reservation->status, Reservation::BLOCKING_STATUSES, true)) {
+                throw new BusinessRuleException('Reservasi dengan status '.$reservation->statusLabel().' tidak dapat dibatalkan.');
+            }
+
+            if ($reservation->status === Reservation::CHECKED_IN) {
+                throw new BusinessRuleException('Tamu sudah check-in. Gunakan proses check-out, bukan pembatalan.');
+            }
+
             $reservation->update([
                 'status' => Reservation::CANCELLED,
                 'notes' => trim(($reservation->notes ? $reservation->notes."\n" : '').'Dibatalkan: '.$reason),
             ]);
+
+            $this->cards->expireActiveCards(
+                $reservation,
+                'Reservasi dibatalkan. Prosedur pencabutan fisik mengikuti vendor kunci.',
+                'rfid.card_expired_on_cancellation',
+            );
 
             $this->audit->log('reservation.cancelled', $reservation, ['reason' => $reason]);
 
@@ -231,26 +241,38 @@ class ReservationService
      */
     public function markNoShow(Reservation $reservation): Reservation
     {
-        if ($reservation->status !== Reservation::CONFIRMED) {
-            throw new BusinessRuleException('Hanya reservasi terkonfirmasi yang dapat ditandai tidak datang.');
-        }
-
-        $checkIn = Carbon::parse($reservation->check_in_date->toDateString(), 'Asia/Jakarta')->startOfDay();
-        $today = Carbon::now('Asia/Jakarta')->startOfDay();
-
-        if ($checkIn->gte($today)) {
-            throw new BusinessRuleException('Reservasi belum melewati tanggal masuk dan belum dapat ditandai tidak datang.');
-        }
-
         return DB::transaction(function () use ($reservation) {
+            $this->lockAndRefresh($reservation);
+
+            if ($reservation->status !== Reservation::CONFIRMED) {
+                throw new BusinessRuleException('Hanya reservasi terkonfirmasi yang dapat ditandai tidak datang.');
+            }
+
+            if ($reservation->check_in_date->toDateString() >= Carbon::now('Asia/Jakarta')->toDateString()) {
+                throw new BusinessRuleException('Reservasi belum melewati tanggal masuk dan belum dapat ditandai tidak datang.');
+            }
+
             $reservation->update([
                 'status' => Reservation::NO_SHOW,
                 'notes' => trim(($reservation->notes ? $reservation->notes."\n" : '').'Tidak datang sampai tanggal masuk berakhir.'),
             ]);
 
+            $this->cards->expireActiveCards(
+                $reservation,
+                'Tamu tidak datang. Prosedur pencabutan fisik mengikuti vendor kunci.',
+                'rfid.card_expired_on_no_show',
+            );
+
             $this->audit->log('reservation.no_show', $reservation);
 
             return $reservation;
         });
+    }
+
+    /** Status dibaca ulang setelah baris dikunci, agar tidak mendahului check-in yang bersamaan. */
+    private function lockAndRefresh(Reservation $reservation): void
+    {
+        Reservation::whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+        $reservation->refresh();
     }
 }

@@ -7,13 +7,13 @@ use App\Models\Account;
 use App\Models\Folio;
 use App\Models\JournalEntry;
 use App\Models\Reservation;
-use App\Models\RfidCard;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\Money;
 use App\Services\Audit\AuditLogger;
 use App\Services\Housekeeping\RoomStatusService;
+use App\Services\Rfid\RfidCardService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +24,7 @@ class CheckOutService
         private readonly RoomStatusService $rooms,
         private readonly AuditLogger $audit,
         private readonly JournalService $journal,
+        private readonly RfidCardService $cards,
     ) {}
 
     /**
@@ -70,22 +71,15 @@ class CheckOutService
             }
 
             $room = Room::query()->lockForUpdate()->findOrFail($reservation->room_id);
-            $this->rooms->transition($room, Room::VACANT_DIRTY, $actor, 'Check-out '.$reservation->code);
-
-            $expired = RfidCard::query()
-                ->where('reservation_id', $reservation->id)
-                ->where('status', RfidCard::ACTIVE)
-                ->get();
-
-            foreach ($expired as $card) {
-                $card->update([
-                    'status' => RfidCard::EXPIRED,
-                    'valid_until' => now(),
-                    'revocation_reason' => 'Check-out tamu. Prosedur pencabutan fisik mengikuti vendor kunci.',
-                ]);
-
-                $this->audit->log('rfid.card_expired_on_checkout', $card, ['room' => $room->number]);
+            if ($room->status !== Room::VACANT_DIRTY) {
+                $this->rooms->transition($room, Room::VACANT_DIRTY, $actor, 'Check-out '.$reservation->code);
             }
+
+            $expiredCards = $this->cards->expireActiveCards(
+                $reservation,
+                'Check-out tamu. Prosedur pencabutan fisik mengikuti vendor kunci.',
+                'rfid.card_expired_on_checkout',
+            );
 
             $reservation->update([
                 'status' => Reservation::CHECKED_OUT,
@@ -95,7 +89,7 @@ class CheckOutService
 
             $this->audit->log('frontoffice.checked_out', $reservation, [
                 'room' => $room->number,
-                'cards_expired' => $expired->count(),
+                'cards_expired' => $expiredCards,
             ]);
 
             return $reservation->refresh();

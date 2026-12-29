@@ -60,6 +60,14 @@
                                             @csrf
                                             <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                                             <input name="reason" required placeholder="Alasan pencabutan" class="w-44 rounded-lg border-slate-300 text-xs">
+                                            <select name="lock_device_id" aria-label="Perangkat kunci" class="block w-44 rounded-lg border-slate-300 text-xs">
+                                                <option value="">Tanpa perangkat (cabut manual)</option>
+                                                @foreach ($lockDevices as $lock)
+                                                    @if ($card->is_simulation || ! $lock->isSimulation())
+                                                        <option value="{{ $lock->id }}">{{ $lock->name }}{{ $lock->isSimulation() ? ' [SIMULASI]' : '' }}</option>
+                                                    @endif
+                                                @endforeach
+                                            </select>
                                             <button class="block rounded-lg border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Cabut Kartu</button>
                                         </form>
                                     @endif

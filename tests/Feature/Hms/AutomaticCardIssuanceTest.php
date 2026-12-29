@@ -53,7 +53,7 @@ class AutomaticCardIssuanceTest extends TestCase
         $this->actingAs($this->receptionist)
             ->post(route('reservations.checkin', $reservation))
             ->assertRedirect(route('folio.show', $reservation))
-            ->assertSessionHas('success', 'Kartu simulasi diterbitkan otomatis.')
+            ->assertSessionHas('success', 'Check-in '.$reservation->code.' berhasil. Kamar ditandai Terisi dan folio telah dibuka. Kartu simulasi diterbitkan otomatis.')
             ->assertSessionMissing('warning');
 
         $this->assertSame(Reservation::CHECKED_IN, $reservation->refresh()->status);

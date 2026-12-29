@@ -24,10 +24,12 @@ class FrontOfficeController extends Controller
         // Penerbitan kartu dilakukan setelah check-in tercatat. Kegagalannya tidak membatalkan check-in.
         $card = $cards->issueAfterCheckIn($checkedIn, $request->user());
 
-        $redirect = redirect()->route('folio.show', $reservation)
-            ->with('success', 'Check-in '.$reservation->code.' berhasil. Kamar ditandai Terisi dan folio telah dibuka.');
+        $success = 'Check-in '.$reservation->code.' berhasil. Kamar ditandai Terisi dan folio telah dibuka.';
+        $redirect = redirect()->route('folio.show', $reservation);
 
-        return $card['issued'] ? $redirect->with('success', $card['message']) : $redirect->with('warning', $card['message']);
+        return $card['issued']
+            ? $redirect->with('success', $success.' '.$card['message'])
+            : $redirect->with('success', $success)->with('warning', $card['message']);
     }
 
     public function checkOut(Request $request, Reservation $reservation, CheckOutService $service): RedirectResponse

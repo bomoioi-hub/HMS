@@ -28,6 +28,33 @@ class User extends Authenticatable
     ];
 
     /**
+     * Izin dan rute halaman awal setelah login, menurut urutan prioritas.
+     *
+     * @var array<string, string>
+     */
+    private const LANDING_ROUTES = [
+        'dashboard.view' => 'dashboard',
+        'restaurant.kot' => 'kitchen.index',
+        'rooms.view' => 'housekeeping.index',
+        'accounting.view' => 'accounting.journal',
+        'reports.view' => 'revenue.index',
+    ];
+
+    /**
+     * Beberapa peran tidak memiliki izin dashboard.view, sehingga halaman awal mengikuti izin pengguna.
+     */
+    public function landingRoute(): string
+    {
+        foreach (self::LANDING_ROUTES as $permission => $route) {
+            if ($this->can($permission)) {
+                return $route;
+            }
+        }
+
+        return 'dashboard';
+    }
+
+    /**
      * Akun nonaktif tidak boleh masuk ke sistem.
      */
     public function canLogin(): bool

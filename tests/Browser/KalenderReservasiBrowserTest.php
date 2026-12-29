@@ -73,7 +73,7 @@ class KalenderReservasiBrowserTest extends DuskTestCase
                 ->type('email', $staf->email)
                 ->type('password', 'password')
                 ->press('button[type="submit"]')
-                ->waitForLocation('/dashboard')
+                ->waitForLocation('/housekeeping')
                 ->visit('/reservasi')
                 ->assertSee('403')
                 ->assertDontSee('Reservasi Baru');

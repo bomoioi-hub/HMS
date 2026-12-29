@@ -30,9 +30,9 @@ class SupplierController extends Controller
     public function store(Request $request, SupplierService $suppliers): RedirectResponse
     {
         $validated = $request->validate([
-            'code' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'max:20', 'unique:suppliers,code'],
             'name' => ['required', 'string', 'max:120'],
-        ]);
+        ], ['code.unique' => 'Kode pemasok sudah dipakai.']);
 
         try {
             $suppliers->create($validated['code'], $validated['name'], $request->user());

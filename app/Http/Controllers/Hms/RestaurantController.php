@@ -92,6 +92,17 @@ class RestaurantController extends Controller
         return back()->with('success', count($tickets).' KOT dikirim ke dapur atau bar.');
     }
 
+    public function cancelOrder(Request $request, RestaurantOrder $order, RestaurantOrderService $service): RedirectResponse
+    {
+        try {
+            $service->cancelEmptyOrder($order, $request->user());
+        } catch (BusinessRuleException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('restaurant.index')->with('success', 'Pesanan '.$order->code.' dibatalkan.');
+    }
+
     public function cancelItem(Request $request, RestaurantOrderItem $item, RestaurantOrderService $service): RedirectResponse
     {
         try {

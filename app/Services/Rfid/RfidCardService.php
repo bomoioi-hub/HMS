@@ -77,16 +77,20 @@ class RfidCardService
 
         [$validFrom, $validUntil] = $this->validityWindow($reservation);
 
-        $issuance = RfidCardIssuance::create([
+        // Pengiriman ganda yang bersamaan ditangani indeks unik, sehingga hanya satu yang mengodekan kartu.
+        $issuance = RfidCardIssuance::createOrFirst(['idempotency_key' => $idempotencyKey], [
             'reservation_id' => $reservation->id,
             'room_id' => $room->id,
             'device_id' => $encoder->id,
             'action' => 'issue',
             'status' => RfidCardIssuance::PENDING,
-            'idempotency_key' => $idempotencyKey,
             'is_simulation' => $encoder->isSimulation(),
             'performed_by' => $actor->id,
         ]);
+
+        if (! $issuance->wasRecentlyCreated) {
+            return $issuance;
+        }
 
         try {
             $result = $this->hardware->encoder($encoder)->encodeCard(
@@ -234,20 +238,23 @@ class RfidCardService
             throw new BusinessRuleException('Hanya kartu berstatus aktif yang dapat dicabut. Status saat ini: '.$card->statusLabel().'.');
         }
 
-        $existing = HardwareCommand::where('idempotency_key', $idempotencyKey)->first();
-        if ($existing) {
-            return $card->refresh();
+        // Kunci simulasi selalu melaporkan berhasil, padahal kartu fisik masih dapat membuka pintu.
+        if (! $card->is_simulation && $lockDevice?->isSimulation()) {
+            throw new BusinessRuleException('Kartu fisik tidak dapat dicabut dengan kunci simulasi.');
         }
 
-        $command = HardwareCommand::create([
+        $command = HardwareCommand::createOrFirst(['idempotency_key' => $idempotencyKey], [
             'device_id' => $lockDevice?->id,
-            'idempotency_key' => $idempotencyKey,
             'command_type' => 'revoke_card',
             'payload' => ['card' => $card->reference_masked, 'room_id' => $card->room_id],
             'status' => HardwareCommand::PENDING,
             'is_simulation' => $lockDevice?->isSimulation() ?? true,
             'requested_by' => $actor->id,
         ]);
+
+        if (! $command->wasRecentlyCreated) {
+            return $card->refresh();
+        }
 
         $remoteSuccess = false;
         $message = 'Tidak ada perangkat kunci yang dipilih. Pencabutan harus dilakukan manual.';
@@ -297,6 +304,32 @@ class RfidCardService
     }
 
     /**
+     * Menandai kartu aktif milik reservasi sebagai kedaluwarsa. Penandaan ini hanya berlaku di basis data;
+     * kunci fisik yang tidak mendukung pencabutan jarak jauh tetap memerlukan prosedur vendor.
+     */
+    public function expireActiveCards(Reservation $reservation, string $reason, string $auditAction): int
+    {
+        $cards = RfidCard::query()
+            ->with('room')
+            ->where('reservation_id', $reservation->id)
+            ->where('status', RfidCard::ACTIVE)
+            ->get();
+
+        foreach ($cards as $card) {
+            $card->update([
+                'status' => RfidCard::EXPIRED,
+                // Kartu yang belum mulai berlaku tetap memakai masa berlaku asal, sesuai CHECK constraint.
+                'valid_until' => $card->valid_from?->isFuture() ? $card->valid_until : now(),
+                'revocation_reason' => $reason,
+            ]);
+
+            $this->audit->log($auditAction, $card, ['room' => $card->room?->number]);
+        }
+
+        return $cards->count();
+    }
+
+    /**
      * Masa berlaku kartu mengikuti jam check-in dan check-out standar hotel.
      *
      * @return array{0: Carbon, 1: Carbon}
@@ -310,7 +343,8 @@ class RfidCardService
         $validFrom = Carbon::parse($reservation->check_in_date->toDateString(), $tz)->setTime($inH, $inM);
         $validUntil = Carbon::parse($reservation->check_out_date->toDateString(), $tz)->setTime($outH, $outM);
 
-        return [$validFrom, $validUntil];
+        // Kolom timestamp menyimpan UTC, sedangkan Eloquent tidak mengonversi zona waktu saat menyimpan.
+        return [$validFrom->utc(), $validUntil->utc()];
     }
 
     private function markFailed(RfidCardIssuance $issuance, string $reason): RfidCardIssuance

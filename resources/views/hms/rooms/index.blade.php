@@ -43,15 +43,7 @@
         @can('rooms.update_status')
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 @foreach ($rooms as $room)
-                    @php
-                        // Kamar siap jual hanya boleh disetujui oleh supervisor (rooms.approve_ready).
-                        $allowed = collect($transitions[$room->status] ?? [])
-                            ->reject(fn ($next) => $next === 'vacant_clean'
-                                && $room->status === 'inspected_ready'
-                                && ! auth()->user()->can('rooms.approve_ready'))
-                            ->values()
-                            ->all();
-                    @endphp
+                    @php($allowed = $statusOptions[$room->id])
                     <form id="room-{{ $room->id }}" method="POST" action="{{ route('rooms.status', $room) }}"
                           class="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
                         @csrf

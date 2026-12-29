@@ -41,6 +41,14 @@
                     @csrf
                     <button class="rounded-lg bg-amber-500 px-4 py-2 text-sm text-white">Kirim KOT ke Dapur & Bar</button>
                 </form>
+                @can('restaurant.order')
+                    @if ($order->items->where('kitchen_status', '!=', 'cancelled')->isEmpty())
+                        <form method="POST" action="{{ route('restaurant.orders.cancel', $order) }}" class="mt-2">
+                            @csrf
+                            <button class="rounded-lg border border-rose-300 px-4 py-2 text-sm text-rose-700 hover:bg-rose-50">Batalkan Pesanan Kosong</button>
+                        </form>
+                    @endif
+                @endcan
             @endif
         </section>
 
