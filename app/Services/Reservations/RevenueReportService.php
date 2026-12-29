@@ -95,7 +95,7 @@ class RevenueReportService
     /**
      * Pendapatan makanan dan minuman bersih (kredit dikurangi debit) pada akun 4102 dalam rentang tanggal jurnal.
      */
-    private function foodAndBeverageRevenueCents(Carbon $first, Carbon $last): int
+    public function foodAndBeverageRevenueCents(Carbon $first, Carbon $last): int
     {
         $totals = DB::table('journal_lines as l')
             ->join('journal_entries as j', 'j.id', '=', 'l.journal_entry_id')

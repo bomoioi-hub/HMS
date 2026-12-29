@@ -26,7 +26,7 @@ Catatan: `CLAUDE.md` bawaan repositori menyarankan instalasi Laravel Boost. Sara
 
 Entri folio bersifat append-only. Aplikasi tidak menyediakan jalur ubah atau hapus, dan trigger PostgreSQL menolak `UPDATE` maupun `DELETE` langsung pada tabel `folio_entries`. Koreksi dilakukan dengan entri pembalik yang merujuk entri asal, dan satu entri hanya dapat dibalik satu kali. Setelah folio ditutup, tidak ada entri baru yang bisa dicatat.
 
-Dasbor kini menampilkan tagihan belum lunas dari folio yang masih terbuka. Pendapatan restoran dan laporan bulanan tetap belum tersedia karena menunggu Fase 5 dan Fase 7.
+Dasbor kini menampilkan tagihan belum lunas dari folio yang masih terbuka. Pendapatan restoran hari ini dan bulan berjalan dibaca dari jurnal akun 4102, tanpa service charge dan PBJT.
 
 Metode pembayaran yang tersedia adalah tunai, kartu, transfer, dan QRIS. Integrasi EDC dan gateway pembayaran belum ada, sehingga pencatatan pembayaran masih manual oleh kasir.
 

@@ -10,19 +10,23 @@ use App\Models\RfidCardIssuance;
 use App\Models\Room;
 use App\Services\Folio\FolioService;
 use App\Services\Reservations\AvailabilityService;
+use App\Services\Reservations\RevenueReportService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Seluruh angka dashboard dihitung langsung dari basis data.
  *
- * Catatan kejujuran data: modul folio dan pembayaran (Fase 3) belum ada, sehingga
- * pendapatan dihitung dari tarif reservasi yang sedang menginap, bukan dari
- * transaksi pembayaran. Angka ini diberi label sesuai sumbernya di tampilan.
+ * Catatan kejujuran data: pendapatan kamar malam ini dihitung dari tarif reservasi
+ * tamu yang sedang menginap, bukan dari transaksi pembayaran. Pendapatan restoran
+ * dibaca dari jurnal. Setiap angka diberi label sesuai sumbernya di tampilan.
  */
 class DashboardMetrics
 {
-    public function __construct(private readonly AvailabilityService $availability) {}
+    public function __construct(
+        private readonly AvailabilityService $availability,
+        private readonly RevenueReportService $revenue,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -86,7 +90,9 @@ class DashboardMetrics
                 ->where('check_out_date', $today->toDateString())->count(),
             'current_guests' => $inHouseCount,
             'outstanding' => app(FolioService::class)->outstandingTotal(),
-            // Sumber: tarif reservasi tamu yang sedang menginap (belum ada folio).
+            'restaurant_revenue_today' => $this->revenue->foodAndBeverageRevenueCents($today, $today) / 100,
+            'restaurant_revenue_month' => $this->revenue->foodAndBeverageRevenueCents($today->copy()->startOfMonth(), $today) / 100,
+            // Sumber: tarif reservasi tamu yang sedang menginap.
             'room_revenue_tonight' => round($roomRevenueTonight, 2),
             'adr' => $inHouseCount > 0 ? round($roomRevenueTonight / $inHouseCount, 2) : 0.0,
             'revpar' => $sellableRooms > 0 ? round($roomRevenueTonight / $sellableRooms, 2) : 0.0,

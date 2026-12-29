@@ -33,7 +33,7 @@
                         <td class="text-right">{{ \App\Services\Accounting\Money::display($row['amount']) }}</td>
                     </tr>
                 @empty
-                    <tr><td class="py-2 text-slate-500">Beban belum dicatat. Pencatatan beban menunggu modul pembelian (Fase 6).</td></tr>
+                    <tr><td class="py-2 text-slate-500">Belum ada beban tercatat pada periode ini.</td></tr>
                 @endforelse
             </tbody>
             <tfoot class="border-t border-slate-300 font-semibold">
