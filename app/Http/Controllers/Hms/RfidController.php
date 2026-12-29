@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class RfidController extends Controller
 {
@@ -28,6 +29,11 @@ class RfidController extends Controller
                 'failed' => RfidCardIssuance::where('status', RfidCardIssuance::FAILED)->count(),
             ],
             'statusLabels' => RfidCard::STATUS_LABELS,
+            'lockDevices' => HardwareDevice::query()
+                ->where('category', 'rfid_lock')
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
@@ -95,7 +101,11 @@ class RfidController extends Controller
     {
         $validated = $request->validate([
             'reason' => ['required', 'string', 'max:200'],
-            'lock_device_id' => ['nullable', 'exists:hardware_devices,id'],
+            'lock_device_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('hardware_devices', 'id')->where('category', 'rfid_lock')->where('is_active', true),
+            ],
             'idempotency_key' => ['required', 'uuid'],
         ]);
 

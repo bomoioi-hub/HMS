@@ -14,9 +14,13 @@ class Reservation extends Model
     use HasFactory;
 
     public const CONFIRMED = 'confirmed';
+
     public const CHECKED_IN = 'checked_in';
+
     public const CHECKED_OUT = 'checked_out';
+
     public const CANCELLED = 'cancelled';
+
     public const NO_SHOW = 'no_show';
 
     /** Status yang menahan kamar (harus konsisten dengan exclusion constraint). */
@@ -42,6 +46,8 @@ class Reservation extends Model
         'status',
         'source',
         'rate_per_night',
+        'discount_percent',
+        'actual_check_out_date',
         'deposit_amount',
         'group_code',
         'notes',
@@ -54,6 +60,8 @@ class Reservation extends Model
             'check_in_date' => 'date',
             'check_out_date' => 'date',
             'rate_per_night' => 'decimal:2',
+            'discount_percent' => 'decimal:2',
+            'actual_check_out_date' => 'date',
             'deposit_amount' => 'decimal:2',
             'adults' => 'integer',
             'children' => 'integer',
@@ -82,7 +90,7 @@ class Reservation extends Model
 
     public static function generateCode(): string
     {
-        return 'RSV-' . Carbon::now('Asia/Jakarta')->format('Ymd') . '-' . Str::upper(Str::random(5));
+        return 'RSV-'.Carbon::now('Asia/Jakarta')->format('Ymd').'-'.Str::upper(Str::random(5));
     }
 
     /**
@@ -95,7 +103,8 @@ class Reservation extends Model
 
     public function totalRoomCharge(): string
     {
-        return bcmul((string) $this->rate_per_night, (string) $this->nights(), 2);
+        // Dibulatkan ke dua desimal. Ekstensi bcmath tidak diasumsikan tersedia di server.
+        return number_format(round((float) $this->rate_per_night * $this->nights(), 2), 2, '.', '');
     }
 
     public function statusLabel(): string

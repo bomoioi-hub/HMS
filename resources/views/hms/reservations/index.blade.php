@@ -19,7 +19,7 @@
         @endcan
     </div>
 
-    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -38,14 +38,27 @@
                 @forelse ($reservations as $r)
                     <tr class="hover:bg-slate-50 align-top">
                         <td class="px-4 py-3 font-mono text-xs text-[#14304F]">{{ $r->code }}</td>
-                        <td class="px-4 py-3">{{ $r->guest->full_name }}</td>
+                        <td class="px-4 py-3">{{ $r->guest->full_name }}
+                            @if ($r->group_code)
+                                <br><a href="{{ route('reservations.group', $r->group_code) }}" class="text-xs text-[#14304F] underline">Grup {{ $r->group_code }}</a>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">{{ $r->room?->number ?? '—' }}<br><span class="text-xs text-slate-500">{{ $r->roomType->name }}</span></td>
                         <td class="px-4 py-3">{{ $r->check_in_date->format('d-m-Y') }}</td>
                         <td class="px-4 py-3">{{ $r->check_out_date->format('d-m-Y') }}</td>
                         <td class="px-4 py-3">{{ $r->nights() }}</td>
                         <td class="px-4 py-3">Rp {{ number_format((float) $r->rate_per_night, 0, ',', '.') }}</td>
                         <td class="px-4 py-3">{{ $statusLabels[$r->status] }}</td>
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 space-y-2">
+                            <a href="{{ route('folio.show', $r) }}" class="block text-xs text-[#14304F] underline">Folio</a>
+                            @can('frontoffice.checkin')
+                                @if ($r->status === 'confirmed')
+                                    <form method="POST" action="{{ route('reservations.checkin', $r) }}">
+                                        @csrf
+                                        <button class="rounded-lg bg-[#14304F] px-2 py-1 text-xs text-white hover:bg-[#1d4170]">Check-in</button>
+                                    </form>
+                                @endif
+                            @endcan
                             @can('reservations.cancel')
                                 @if (in_array($r->status, \App\Models\Reservation::BLOCKING_STATUSES, true) && $r->status !== 'checked_in')
                                     <form method="POST" action="{{ route('reservations.cancel', $r) }}" class="flex gap-2">

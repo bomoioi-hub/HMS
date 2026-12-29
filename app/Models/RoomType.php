@@ -35,6 +35,14 @@ class RoomType extends Model
         return $this->hasMany(Room::class);
     }
 
+    /**
+     * @return HasMany<RoomTypeSupply, $this>
+     */
+    public function supplies(): HasMany
+    {
+        return $this->hasMany(RoomTypeSupply::class);
+    }
+
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);

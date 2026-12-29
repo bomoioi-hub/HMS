@@ -11,6 +11,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolePermissionSeeder::class,
             HotelDemoSeeder::class,
+            RestaurantDemoSeeder::class,
+            TaxCategorySeeder::class,
+            ChartOfAccountsSeeder::class,
         ]);
     }
 }

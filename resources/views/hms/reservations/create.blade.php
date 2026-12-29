@@ -5,7 +5,7 @@
 
 @section('content')
     {{-- Langkah 1: pilih tanggal untuk melihat ketersediaan. --}}
-    <form method="GET" class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-5">
+    <form method="GET" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-5">
         <label class="block">
             <span class="text-sm font-medium text-slate-700">Check-in</span>
             <input type="date" name="check_in_date" value="{{ $checkIn }}" required class="mt-1 rounded-lg border-slate-300 text-sm">
@@ -22,14 +22,14 @@
             @foreach ($availabilityByType as $row)
                 <div class="rounded-xl border border-slate-200 bg-white p-4">
                     <p class="text-xs text-slate-500">{{ $row['type']->name }}</p>
-                    <p class="text-xl font-semibold text-[#14304F]">{{ $row['available'] }} <span class="text-xs font-normal text-slate-500">kamar kosong</span></p>
+                    <p class="text-xl font-medium text-slate-800">{{ $row['available'] }} <span class="text-xs font-normal text-slate-500">kamar kosong</span></p>
                 </div>
             @endforeach
         </div>
     @endif
 
     {{-- Langkah 2: isi data reservasi. --}}
-    <form method="POST" action="{{ route('reservations.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+    <form method="POST" action="{{ route('reservations.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white p-6">
         @csrf
         <label class="block md:col-span-2">
             <span class="text-sm font-medium text-slate-700">Tamu</span>
@@ -83,13 +83,23 @@
                 @endforeach
             </select>
         </label>
+        @can('rates.manage')
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">Diskon kamar (%) <span class="text-xs text-slate-500">(maksimal 50, hanya Hotel Manager)</span></span>
+                <input type="number" step="0.01" min="0" max="50" name="discount_percent" value="{{ old('discount_percent') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
+            </label>
+        @endcan
         <label class="block">
-            <span class="text-sm font-medium text-slate-700">Tarif per malam (Rp) <span class="text-xs text-slate-500">(kosong = tarif dasar tipe)</span></span>
+            <span class="text-sm font-medium text-slate-700">Tarif per malam (Rp) <span class="text-xs text-slate-500">(kosong = tarif dari kalender tarif; mengubah tarif hanya oleh Hotel Manager)</span></span>
             <input type="number" step="1000" min="0" name="rate_per_night" value="{{ old('rate_per_night') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
         </label>
         <label class="block">
             <span class="text-sm font-medium text-slate-700">Deposit (Rp)</span>
             <input type="number" step="1000" min="0" name="deposit_amount" value="{{ old('deposit_amount', 0) }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
+        </label>
+        <label class="block">
+            <span class="text-sm font-medium text-slate-700">Kode grup (opsional)</span>
+            <input type="text" name="group_code" maxlength="30" value="{{ old('group_code') }}" class="mt-1 w-full rounded-lg border-slate-300 text-sm uppercase" placeholder="contoh: PERNIKAHAN-2027">
         </label>
         <label class="block md:col-span-2">
             <span class="text-sm font-medium text-slate-700">Catatan</span>

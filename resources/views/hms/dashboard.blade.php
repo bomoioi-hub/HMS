@@ -5,9 +5,9 @@
 
 @section('content')
     @php
-        $card = 'rounded-2xl bg-white border border-slate-200 p-5 shadow-sm';
+        $card = 'rounded-xl bg-white border border-slate-200 p-5';
         $label = 'text-xs uppercase tracking-wide text-slate-500';
-        $value = 'mt-2 text-2xl font-semibold text-[#14304F]';
+        $value = 'mt-2 text-2xl font-medium text-slate-800';
         $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
     @endphp
 
@@ -26,7 +26,7 @@
             ] as [$name, $num])
                 <div class="rounded-xl border border-slate-200 bg-white p-4">
                     <p class="text-xs text-slate-500">{{ $name }}</p>
-                    <p class="mt-1 text-xl font-semibold text-[#14304F]">{{ $num }}</p>
+                    <p class="mt-1 text-xl font-medium text-slate-800">{{ $num }}</p>
                 </div>
             @endforeach
         </div>
@@ -64,8 +64,13 @@
             <p class="mt-1 text-xs text-slate-500">Pendapatan kamar dibagi kamar tersedia jual</p>
         </div>
         <div class="{{ $card }}">
-            <p class="{{ $label }}">Pendapatan Harian & Bulanan Restoran, Piutang</p>
-            <p class="mt-2 text-sm text-slate-500">Belum tersedia. Menunggu modul POS dan pembayaran (Fase 5 dan 3).</p>
+            <p class="{{ $label }}">Tagihan Belum Lunas</p>
+            <p class="{{ $value }}">{{ $rp($outstanding) }}</p>
+            <p class="mt-1 text-xs text-slate-500">Total saldo positif pada folio yang masih terbuka</p>
+        </div>
+        <div class="{{ $card }}">
+            <p class="{{ $label }}">Pendapatan Restoran & Bulanan</p>
+            <p class="mt-2 text-sm text-slate-500">Belum tersedia. Menunggu modul POS (Fase 5) dan laporan keuangan (Fase 7).</p>
         </div>
         <div class="{{ $card }}">
             <p class="{{ $label }}">RFID</p>
