@@ -51,7 +51,7 @@
         <div class="{{ $card }}">
             <p class="{{ $label }}">Pendapatan Kamar Malam Ini</p>
             <p class="{{ $value }}">{{ $rp($room_revenue_tonight) }}</p>
-            <p class="mt-1 text-xs text-slate-500">Dari tarif reservasi (belum ada modul folio)</p>
+            <p class="mt-1 text-xs text-slate-500">Dari tarif reservasi tamu in-house</p>
         </div>
         <div class="{{ $card }}">
             <p class="{{ $label }}">ADR</p>
@@ -69,8 +69,9 @@
             <p class="mt-1 text-xs text-slate-500">Total saldo positif pada folio yang masih terbuka</p>
         </div>
         <div class="{{ $card }}">
-            <p class="{{ $label }}">Pendapatan Restoran & Bulanan</p>
-            <p class="mt-2 text-sm text-slate-500">Belum tersedia. Menunggu modul POS (Fase 5) dan laporan keuangan (Fase 7).</p>
+            <p class="{{ $label }}">Pendapatan Restoran Hari Ini</p>
+            <p class="{{ $value }}">{{ $rp($restaurant_revenue_today) }}</p>
+            <p class="mt-1 text-xs text-slate-500">Bulan ini {{ $rp($restaurant_revenue_month) }}, tanpa service charge dan PBJT</p>
         </div>
         <div class="{{ $card }}">
             <p class="{{ $label }}">RFID</p>

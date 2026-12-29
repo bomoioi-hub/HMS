@@ -145,6 +145,27 @@ class RevenueReportTest extends TestCase
         $this->assertSame(2, $metrics['nights_sold']);
     }
 
+    public function test_dashboard_menampilkan_pendapatan_restoran_hari_ini_dan_bulan_berjalan(): void
+    {
+        // Pukul 00.30 WIB tanggal 10 Maret, saat tanggal UTC masih 9 Maret.
+        $this->travelTo(Carbon::parse('2027-03-10 00:30', 'Asia/Jakarta'));
+        $this->seedChartOfAccounts();
+        $accountant = $this->makeUserWithRole('Accounting Manager');
+        $cash = Account::where('code', Account::CASH)->value('id');
+        $fb = Account::where('code', Account::FOOD_BEVERAGE_REVENUE)->value('id');
+
+        foreach (['2027-02-28' => '900000.00', '2027-03-09' => '200000.00', '2027-03-10' => '150000.00'] as $date => $amount) {
+            app(JournalService::class)->record('Penjualan restoran uji', [
+                ['account_id' => $cash, 'debit' => $amount, 'credit' => '0.00'],
+                ['account_id' => $fb, 'debit' => '0.00', 'credit' => $amount],
+            ], null, null, $accountant, null, $date);
+        }
+
+        $this->actingAs($accountant)->get('/dashboard')
+            ->assertOk()
+            ->assertSeeInOrder(['Pendapatan Restoran Hari Ini', 'Rp 150.000', 'Bulan ini Rp 350.000']);
+    }
+
     public function test_pendapatan_fb_dibaca_dari_jurnal_akun_4102(): void
     {
         $this->seedChartOfAccounts();
