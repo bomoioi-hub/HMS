@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hms;
 
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
+use App\Models\Reservation;
 use App\Models\Room;
 use App\Services\Housekeeping\RoomStatusService;
 use Illuminate\Contracts\View\View;
@@ -12,10 +13,11 @@ use Illuminate\Http\Request;
 
 class RoomController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, RoomStatusService $service): View
     {
         $rooms = Room::query()
             ->with('roomType')
+            ->withExists(['reservations as has_in_house_guest' => fn ($q) => $q->where('status', Reservation::CHECKED_IN)])
             ->orderBy('number')
             ->get();
 
@@ -23,7 +25,9 @@ class RoomController extends Controller
             'rooms' => $rooms,
             'statusLabels' => Room::STATUS_LABELS,
             'statusColors' => Room::STATUS_COLORS,
-            'transitions' => Room::TRANSITIONS,
+            'statusOptions' => $rooms->mapWithKeys(fn (Room $room) => [
+                $room->id => $service->manualOptions($room, $request->user(), (bool) $room->has_in_house_guest),
+            ]),
         ]);
     }
 
@@ -35,7 +39,7 @@ class RoomController extends Controller
         ]);
 
         try {
-            $service->transition($room, $validated['status'], $request->user(), $validated['note'] ?? null);
+            $service->changeManually($room, $validated['status'], $request->user(), $validated['note'] ?? null);
         } catch (BusinessRuleException $e) {
             return back()->with('error', $e->getMessage());
         }

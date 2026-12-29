@@ -5,9 +5,10 @@ namespace App\Services\Dashboard;
 use App\Models\AuditLog;
 use App\Models\HardwareDevice;
 use App\Models\Reservation;
-use App\Models\Room;
 use App\Models\RfidCard;
 use App\Models\RfidCardIssuance;
+use App\Models\Room;
+use App\Services\Folio\FolioService;
 use App\Services\Reservations\AvailabilityService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +22,7 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardMetrics
 {
-    public function __construct(private readonly AvailabilityService $availability)
-    {
-    }
+    public function __construct(private readonly AvailabilityService $availability) {}
 
     /**
      * @return array<string, mixed>
@@ -60,9 +59,9 @@ class DashboardMetrics
         $deviceStats = HardwareDevice::query()
             ->where('is_active', true)
             ->selectRaw('COUNT(*) AS total')
-            ->selectRaw("COUNT(*) FILTER (WHERE mode = ?) AS simulation", [HardwareDevice::MODE_SIMULATION])
-            ->selectRaw("COUNT(*) FILTER (WHERE status = ?) AS offline", [HardwareDevice::STATUS_OFFLINE])
-            ->selectRaw("COUNT(*) FILTER (WHERE status = ?) AS warning", [HardwareDevice::STATUS_WARNING])
+            ->selectRaw('COUNT(*) FILTER (WHERE mode = ?) AS simulation', [HardwareDevice::MODE_SIMULATION])
+            ->selectRaw('COUNT(*) FILTER (WHERE status = ?) AS offline', [HardwareDevice::STATUS_OFFLINE])
+            ->selectRaw('COUNT(*) FILTER (WHERE status = ?) AS warning', [HardwareDevice::STATUS_WARNING])
             ->first();
 
         return [
@@ -86,7 +85,7 @@ class DashboardMetrics
                 ->where('status', Reservation::CHECKED_IN)
                 ->where('check_out_date', $today->toDateString())->count(),
             'current_guests' => $inHouseCount,
-            'outstanding' => app(\App\Services\Folio\FolioService::class)->outstandingTotal(),
+            'outstanding' => app(FolioService::class)->outstandingTotal(),
             // Sumber: tarif reservasi tamu yang sedang menginap (belum ada folio).
             'room_revenue_tonight' => round($roomRevenueTonight, 2),
             'adr' => $inHouseCount > 0 ? round($roomRevenueTonight / $inHouseCount, 2) : 0.0,
@@ -96,8 +95,8 @@ class DashboardMetrics
                 'pending_cards' => (int) ($rfidCounts[RfidCard::PENDING] ?? 0),
                 'revoked_cards' => (int) ($rfidCounts[RfidCard::REVOKED] ?? 0),
                 'failed_issuances_today' => RfidCardIssuance::where('status', RfidCardIssuance::FAILED)
-                    ->where('created_at', '>=', $today->copy()->startOfDay())
-                    ->where('created_at', '<', $today->copy()->addDay()->startOfDay())->count(),
+                    ->where('created_at', '>=', $today->copy()->utc())
+                    ->where('created_at', '<', $today->copy()->addDay()->utc())->count(),
             ],
             'devices' => [
                 'total' => (int) $deviceStats->total,

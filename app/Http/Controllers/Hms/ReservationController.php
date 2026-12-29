@@ -41,6 +41,11 @@ class ReservationController extends Controller
      */
     public function create(Request $request, AvailabilityService $availability): View
     {
+        $request->validate([
+            'check_in_date' => ['nullable', 'date'],
+            'check_out_date' => ['nullable', 'date'],
+        ]);
+
         $availabilityByType = null;
         $checkIn = $request->query('check_in_date');
         $checkOut = $request->query('check_out_date');
@@ -73,18 +78,18 @@ class ReservationController extends Controller
     public function store(Request $request, ReservationService $service): RedirectResponse
     {
         $validated = $request->validate([
-            'guest_id' => ['required', 'exists:guests,id'],
-            'room_type_id' => ['nullable', 'exists:room_types,id'],
-            'room_id' => ['nullable', 'exists:rooms,id'],
-            'check_in_date' => ['required', 'date', 'after_or_equal:today'],
+            'guest_id' => ['required', 'integer', 'exists:guests,id'],
+            'room_type_id' => ['nullable', 'integer', 'exists:room_types,id'],
+            'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
+            'check_in_date' => ['required', 'date', 'after_or_equal:'.Carbon::now('Asia/Jakarta')->toDateString()],
             'check_out_date' => ['required', 'date', 'after:check_in_date'],
             'adults' => ['required', 'integer', 'min:1', 'max:10'],
             'children' => ['nullable', 'integer', 'min:0', 'max:10'],
             'source' => ['nullable', 'in:direct,walk_in,phone,ota,corporate'],
             'group_code' => ['nullable', 'string', 'max:30', 'alpha_dash'],
-            'rate_per_night' => ['nullable', 'numeric', 'min:0'],
+            'rate_per_night' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
-            'deposit_amount' => ['nullable', 'numeric', 'min:0'],
+            'deposit_amount' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 

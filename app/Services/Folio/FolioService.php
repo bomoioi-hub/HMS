@@ -45,15 +45,11 @@ class FolioService
         User $actor,
         ?string $paymentMethod = null,
     ): FolioEntry {
-        if (! $folio->isOpen()) {
-            throw new BusinessRuleException('Folio sudah ditutup. Tidak ada entri baru yang dapat dicatat.');
-        }
-
         if (! in_array($type, self::MANUAL_TYPES, true)) {
             throw new BusinessRuleException('Jenis entri tidak dikenal.');
         }
 
-        if ((float) $amount <= 0) {
+        if (Money::toCents($amount) <= 0) {
             throw new BusinessRuleException('Nominal harus lebih besar dari nol.');
         }
 
@@ -61,11 +57,21 @@ class FolioService
             throw new BusinessRuleException('Metode pembayaran wajib dipilih.');
         }
 
-        if ($type === 'deposit_refund' && Money::toCents($amount) > $this->heldDepositCents($folio)) {
-            throw new BusinessRuleException('Pengembalian deposit melebihi deposit yang masih ditahan.');
-        }
-
         return DB::transaction(function () use ($folio, $type, $category, $description, $amount, $actor, $paymentMethod) {
+            $this->lockAndRefresh($folio);
+
+            if (! $folio->isOpen()) {
+                throw new BusinessRuleException('Folio sudah ditutup. Tidak ada entri baru yang dapat dicatat.');
+            }
+
+            if (in_array($folio->reservation->status, [Reservation::CANCELLED, Reservation::NO_SHOW], true)) {
+                throw new BusinessRuleException('Reservasi sudah tidak aktif. Entri baru tidak dapat dicatat pada folionya.');
+            }
+
+            if ($type === 'deposit_refund' && Money::toCents($amount) > $this->heldDepositCents($folio)) {
+                throw new BusinessRuleException('Pengembalian deposit melebihi deposit yang masih ditahan.');
+            }
+
             $entry = FolioEntry::create([
                 'folio_id' => $folio->id,
                 'type' => $type,
@@ -90,18 +96,8 @@ class FolioService
 
     public function reverse(FolioEntry $entry, User $actor, string $reason): FolioEntry
     {
-        $folio = $entry->folio;
-
-        if (! $folio->isOpen()) {
-            throw new BusinessRuleException('Folio sudah ditutup. Entri tidak dapat dibalik.');
-        }
-
         if ($entry->isReversal()) {
             throw new BusinessRuleException('Entri pembalik tidak dapat dibalik lagi.');
-        }
-
-        if ($entry->isReversed()) {
-            throw new BusinessRuleException('Entri ini sudah pernah dibalik.');
         }
 
         $reversalType = FolioEntry::REVERSAL_TYPE[$entry->type] ?? null;
@@ -109,7 +105,22 @@ class FolioService
             throw new BusinessRuleException('Jenis entri ini tidak dapat dibalik.');
         }
 
-        return DB::transaction(function () use ($entry, $folio, $actor, $reason, $reversalType) {
+        return DB::transaction(function () use ($entry, $actor, $reason, $reversalType) {
+            $folio = $entry->folio;
+            $this->lockAndRefresh($folio);
+
+            if (! $folio->isOpen()) {
+                throw new BusinessRuleException('Folio sudah ditutup. Entri tidak dapat dibalik.');
+            }
+
+            if ($entry->isReversed()) {
+                throw new BusinessRuleException('Entri ini sudah pernah dibalik.');
+            }
+
+            if ($entry->type === 'deposit' && Money::toCents($entry->amount) > $this->heldDepositCents($folio)) {
+                throw new BusinessRuleException('Sebagian deposit sudah dikembalikan. Balikkan pengembaliannya terlebih dahulu.');
+            }
+
             $reversal = FolioEntry::create([
                 'folio_id' => $folio->id,
                 'type' => $reversalType,
@@ -133,9 +144,6 @@ class FolioService
     }
 
     /**
-     * Total tagihan tamu yang belum lunas pada seluruh folio yang masih terbuka.
-     */
-    /**
      * Deposit yang masih ditahan pada folio dalam sen. Deposit menambah, pengembalian deposit mengurangi.
      */
     public function heldDepositCents(Folio $folio): int
@@ -148,6 +156,9 @@ class FolioService
         return Money::toCents((string) $held);
     }
 
+    /**
+     * Total tagihan tamu yang belum lunas pada seluruh folio yang masih terbuka.
+     */
     public function outstandingTotal(): string
     {
         $total = DB::selectOne(<<<'SQL'
@@ -164,5 +175,12 @@ class FolioService
         SQL)->total;
 
         return number_format((float) $total, 2, '.', '');
+    }
+
+    /** Status dibaca ulang setelah baris dikunci, agar entri tidak masuk ke folio yang sedang ditutup oleh check-out. */
+    private function lockAndRefresh(Folio $folio): void
+    {
+        Folio::whereKey($folio->id)->lockForUpdate()->firstOrFail();
+        $folio->refresh();
     }
 }
