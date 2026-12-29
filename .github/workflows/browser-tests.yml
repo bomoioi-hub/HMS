@@ -67,10 +67,12 @@ jobs:
         run: php artisan migrate:fresh --force --no-interaction
 
       - name: Install matching chromedriver
+        shell: bash
         run: |
-          CHROME_VERSION="$(google-chrome --version | grep -oE '[0-9]+(\.[0-9]+){3}')"
-          echo "Chrome $CHROME_VERSION"
-          npx --yes @puppeteer/browsers install "chromedriver@${CHROME_VERSION}" --path "$RUNNER_TEMP/chromedriver" \
+          # Patch Chrome di runner tidak selalu tersedia sebagai chromedriver, jadi cocokkan sampai nomor build saja.
+          CHROME_BUILD="$(google-chrome --version | grep -oE '[0-9]+(\.[0-9]+){3}' | cut -d. -f1-3)"
+          echo "Chrome $CHROME_BUILD"
+          npx --yes @puppeteer/browsers install "chromedriver@${CHROME_BUILD}" --path "$RUNNER_TEMP/chromedriver" \
             | tail -n 1 | awk '{print $2}' > "$RUNNER_TEMP/chromedriver-path"
           echo "DUSK_CHROMEDRIVER=$(cat "$RUNNER_TEMP/chromedriver-path")" >> "$GITHUB_ENV"
 
