@@ -55,6 +55,8 @@ class RolePermissionSeeder extends Seeder
         'cityledger.view' => 'Melihat perusahaan dan piutang city ledger',
         'cityledger.manage' => 'Mengelola perusahaan, batas kredit, dan jangka waktu pembayaran',
         'cityledger.receive' => 'Mencatat pembayaran piutang city ledger',
+        'nightaudit.view' => 'Melihat night audit dan laporan harian',
+        'nightaudit.close' => 'Menutup hari lewat night audit',
         'rates.manage' => 'Mengelola kalender tarif musiman dan menetapkan tarif manual reservasi',
         'settings.manage' => 'Mengatur nama dan logo hotel',
     ];
@@ -65,7 +67,7 @@ class RolePermissionSeeder extends Seeder
         'General Manager' => ['*'],
         'Hotel Manager' => [
             'restaurant.view', 'restaurant.order', 'restaurant.pay', 'tax.view', 'purchasing.approve', 'rates.manage',
-            'cityledger.view', 'cityledger.manage',
+            'cityledger.view', 'cityledger.manage', 'nightaudit.view', 'nightaudit.close',
             'dashboard.view', 'reservations.view', 'reservations.manage', 'reservations.cancel',
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
             'housekeeping.assign', 'housekeeping.inspect',
@@ -77,6 +79,7 @@ class RolePermissionSeeder extends Seeder
             'guests.view', 'guests.manage', 'rooms.view', 'rooms.update_status', 'rooms.approve_ready',
             'frontoffice.checkin', 'frontoffice.checkout', 'folio.view', 'folio.post',
             'rfid.view', 'rfid.issue', 'rfid.revoke', 'reports.view', 'cityledger.view',
+            'nightaudit.view', 'nightaudit.close',
         ],
         'Receptionist' => [
             'dashboard.view', 'reservations.view', 'reservations.manage',
@@ -97,11 +100,11 @@ class RolePermissionSeeder extends Seeder
         'Kitchen Staff' => ['restaurant.view', 'restaurant.kot'],
         'Purchasing Officer' => ['dashboard.view', 'inventory.view', 'inventory.manage'],
         'Storekeeper' => ['dashboard.view', 'inventory.view', 'inventory.manage'],
-        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure', 'accounting.view', 'inventory.view', 'suppliers.pay', 'purchasing.approve', 'cityledger.view', 'cityledger.manage', 'cityledger.receive'],
-        'Accountant' => ['reports.view', 'tax.view', 'accounting.view', 'inventory.view', 'suppliers.pay', 'cityledger.view', 'cityledger.receive'],
+        'Accounting Manager' => ['dashboard.view', 'reports.view', 'reports.export', 'tax.view', 'tax.configure', 'accounting.view', 'inventory.view', 'suppliers.pay', 'purchasing.approve', 'cityledger.view', 'cityledger.manage', 'cityledger.receive', 'nightaudit.view', 'nightaudit.close'],
+        'Accountant' => ['reports.view', 'tax.view', 'accounting.view', 'inventory.view', 'suppliers.pay', 'cityledger.view', 'cityledger.receive', 'nightaudit.view'],
         'Finance Staff' => ['reports.view'],
         'Internal Auditor' => [
-            'dashboard.view', 'reports.view', 'reports.export', 'audit.view', 'rfid.view', 'hardware.view', 'accounting.view', 'cityledger.view',
+            'dashboard.view', 'reports.view', 'reports.export', 'audit.view', 'rfid.view', 'hardware.view', 'accounting.view', 'cityledger.view', 'nightaudit.view',
         ],
         'Hardware Administrator' => [
             'dashboard.view', 'rfid.view', 'hardware.view', 'hardware.configure', 'hardware.test',

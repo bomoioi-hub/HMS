@@ -11,6 +11,7 @@ use App\Http\Controllers\Hms\HotelProfileController;
 use App\Http\Controllers\Hms\HousekeepingController;
 use App\Http\Controllers\Hms\HousekeepingIssueController;
 use App\Http\Controllers\Hms\InventoryController;
+use App\Http\Controllers\Hms\NightAuditController;
 use App\Http\Controllers\Hms\PurchaseOrderController;
 use App\Http\Controllers\Hms\ReservationCalendarController;
 use App\Http\Controllers\Hms\ReservationController;
@@ -74,6 +75,12 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:guests.manage')->name('guests.create');
     Route::post('/tamu', [GuestController::class, 'store'])
         ->middleware('permission:guests.manage')->name('guests.store');
+    Route::get('/tamu/{guest}', [GuestController::class, 'show'])
+        ->middleware('permission:guests.view')->name('guests.show');
+    Route::get('/tamu/{guest}/ubah', [GuestController::class, 'edit'])
+        ->middleware('permission:guests.manage')->name('guests.edit');
+    Route::put('/tamu/{guest}', [GuestController::class, 'update'])
+        ->middleware('permission:guests.manage')->name('guests.update');
 
     Route::get('/reservasi', [ReservationController::class, 'index'])
         ->middleware('permission:reservations.view')->name('reservations.index');
@@ -209,6 +216,15 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // Pengalihan adalah pelunasan folio oleh front office, sehingga mengikuti izin folio dan dibatasi oleh batas kredit.
     Route::post('/reservasi/{reservation}/folio/city-ledger', [CityLedgerController::class, 'transfer'])
         ->middleware(['permission:folio.post', 'throttle:30,1'])->name('city-ledger.transfer');
+
+    Route::prefix('night-audit')->name('night-audit.')->middleware('permission:nightaudit.view')->group(function () {
+        Route::get('/', [NightAuditController::class, 'index'])->name('index');
+        Route::get('/{closing}', [NightAuditController::class, 'show'])->name('show');
+        Route::post('/', [NightAuditController::class, 'store'])
+            ->middleware(['permission:nightaudit.close', 'throttle:30,1'])->name('store');
+        Route::post('/tidak-datang/{reservation}', [NightAuditController::class, 'noShow'])
+            ->middleware('permission:nightaudit.close')->name('no-show');
+    });
 
     Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {
         Route::get('/jurnal', [AccountingController::class, 'journal'])->name('journal');

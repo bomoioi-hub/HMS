@@ -42,6 +42,9 @@
             @can('rooms.view')
                 <a href="{{ route('rooms.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('rooms.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Peta Kamar</a>
             @endcan
+            @can('nightaudit.view')
+                <a href="{{ route('night-audit.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('night-audit.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Night Audit</a>
+            @endcan
             @can('tax.view')
                 <a href="{{ route('tax.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('tax.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Tarif PBJT</a>
             @endcan

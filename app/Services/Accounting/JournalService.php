@@ -4,6 +4,7 @@ namespace App\Services\Accounting;
 
 use App\Exceptions\BusinessRuleException;
 use App\Models\Account;
+use App\Models\DailyClosing;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\User;
@@ -36,6 +37,7 @@ class JournalService
         ?string $entryDate = null,
     ): JournalEntry {
         $this->assertBalanced($lines);
+        $this->assertDateIsOpen($entryDate);
 
         try {
             return DB::transaction(function () use ($description, $lines, $sourceType, $sourceId, $actor, $reversalOf, $entryDate) {
@@ -101,6 +103,23 @@ class JournalService
         }
 
         return $this->accountIds[$code] = (int) $id;
+    }
+
+    /**
+     * Tanggal yang sudah ditutup lewat night audit tidak menerima jurnal baru. Jurnal tanpa tanggal
+     * eksplisit memakai hari ini, yang tidak pernah dapat ditutup.
+     */
+    private function assertDateIsOpen(?string $entryDate): void
+    {
+        if ($entryDate === null) {
+            return;
+        }
+
+        $lastClosed = DailyClosing::lastClosedDate();
+
+        if ($lastClosed !== null && $entryDate <= $lastClosed) {
+            throw new BusinessRuleException('Tanggal '.$entryDate.' sudah ditutup lewat night audit, sehingga jurnal tidak dapat dicatat pada tanggal itu.');
+        }
     }
 
     /**
