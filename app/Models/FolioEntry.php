@@ -27,6 +27,9 @@ class FolioEntry extends Model
         'deposit_refund' => 'deposit',
     ];
 
+    /** Pelunasan folio dengan mengalihkan tagihan ke perusahaan. Hanya dibuat oleh CityLedgerService. */
+    public const METHOD_CITY_LEDGER = 'city_ledger';
+
     public const TYPE_LABELS = [
         'charge' => 'Biaya',
         'payment' => 'Pembayaran',

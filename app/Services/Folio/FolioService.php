@@ -3,6 +3,7 @@
 namespace App\Services\Folio;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\CityLedgerInvoice;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
@@ -36,6 +37,7 @@ class FolioService
         );
     }
 
+    /** @param  string|null  $entryDate  tanggal jurnal, hari ini bila kosong */
     public function post(
         Folio $folio,
         string $type,
@@ -44,6 +46,7 @@ class FolioService
         string $amount,
         User $actor,
         ?string $paymentMethod = null,
+        ?string $entryDate = null,
     ): FolioEntry {
         if (! in_array($type, self::MANUAL_TYPES, true)) {
             throw new BusinessRuleException('Jenis entri tidak dikenal.');
@@ -57,7 +60,7 @@ class FolioService
             throw new BusinessRuleException('Metode pembayaran wajib dipilih.');
         }
 
-        return DB::transaction(function () use ($folio, $type, $category, $description, $amount, $actor, $paymentMethod) {
+        return DB::transaction(function () use ($folio, $type, $category, $description, $amount, $actor, $paymentMethod, $entryDate) {
             $this->lockAndRefresh($folio);
 
             if (! $folio->isOpen()) {
@@ -70,6 +73,10 @@ class FolioService
 
             if ($type === 'deposit_refund' && Money::toCents($amount) > $this->heldDepositCents($folio)) {
                 throw new BusinessRuleException('Pengembalian deposit melebihi deposit yang masih ditahan.');
+            }
+
+            if ($type === 'refund' && Money::toCents($amount) > $this->refundableCents($folio)) {
+                throw new BusinessRuleException('Pengembalian dana melebihi kelebihan bayar tamu. Deposit dikembalikan lewat Kembalikan Deposit.');
             }
 
             $entry = FolioEntry::create([
@@ -88,7 +95,7 @@ class FolioService
                 'amount' => $amount,
             ]);
 
-            $this->sales->postFolioEntry($entry, $actor);
+            $this->sales->postFolioEntry($entry, $actor, $entryDate);
 
             return $entry;
         });
@@ -121,6 +128,10 @@ class FolioService
                 throw new BusinessRuleException('Sebagian deposit sudah dikembalikan. Balikkan pengembaliannya terlebih dahulu.');
             }
 
+            if ($entry->payment_method === FolioEntry::METHOD_CITY_LEDGER) {
+                $this->voidCityLedgerInvoice($entry);
+            }
+
             $reversal = FolioEntry::create([
                 'folio_id' => $folio->id,
                 'type' => $reversalType,
@@ -143,6 +154,19 @@ class FolioService
         });
     }
 
+    /** Pembalikan pengalihan ke city ledger membatalkan tagihannya, selama belum ada pembayaran dari perusahaan. */
+    private function voidCityLedgerInvoice(FolioEntry $entry): void
+    {
+        $invoice = CityLedgerInvoice::where('folio_entry_id', $entry->id)->lockForUpdate()->firstOrFail();
+
+        if ($invoice->payments()->exists()) {
+            throw new BusinessRuleException('Tagihan '.$invoice->number.' sudah menerima pembayaran, sehingga pengalihannya tidak dapat dibalik.');
+        }
+
+        $invoice->update(['voided_at' => now()]);
+        $this->audit->log('city_ledger.voided', $invoice, ['amount' => $invoice->amount]);
+    }
+
     /**
      * Deposit yang masih ditahan pada folio dalam sen. Deposit menambah, pengembalian deposit mengurangi.
      */
@@ -154,6 +178,12 @@ class FolioService
             ->value('held');
 
         return Money::toCents((string) $held);
+    }
+
+    /** Kelebihan bayar yang dapat dikembalikan dalam sen, di luar deposit yang masih ditahan. */
+    public function refundableCents(Folio $folio): int
+    {
+        return max(0, -Money::toCents($folio->balance()) - $this->heldDepositCents($folio));
     }
 
     /**

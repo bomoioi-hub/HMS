@@ -14,7 +14,7 @@
         <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs uppercase tracking-wide text-slate-500">Tamu</p>
             <p class="mt-2 text-lg font-medium text-slate-800">{{ $reservation->guest->full_name }}</p>
-            <p class="text-xs text-slate-500">{{ $reservation->guest->is_vip ? 'Tamu VIP' : 'Tamu reguler' }}</p>
+            <p class="text-xs text-slate-500">{{ $reservation->guest->is_vip ? 'Tamu VIP' : 'Tamu reguler' }}{{ $reservation->company ? ' · '.$reservation->company->name : '' }}</p>
         </div>
         <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs uppercase tracking-wide text-slate-500">Kamar</p>
@@ -42,6 +42,23 @@
         @endcan
     @endif
 
+    @if ($unposted['total'] > 0)
+        <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            <p>
+                {{ $unposted['total'] }} malam belum dibukukan{{ $unposted['cents'] === null ? '. Tarif service charge atau PBJT belum dikonfigurasi.' : ', perkiraan '.$rp($unposted['cents'] / 100).' termasuk service charge dan PBJT.' }}
+                <span class="block text-xs text-slate-500">Sewa dibukukan per malam saat night audit. Tamu yang keluar lebih awal hanya membayar malam yang sudah lewat, minimal satu malam.</span>
+            </p>
+            @can('folio.post')
+                @if ($unposted['due'] > 0)
+                    <form method="POST" action="{{ route('folio.post-nights', $reservation) }}">
+                        @csrf
+                        <button class="rounded-lg bg-slate-700 px-4 py-2 text-white hover:bg-slate-800">Bukukan {{ $unposted['due'] }} Malam untuk Check-out Hari Ini</button>
+                    </form>
+                @endif
+            @endcan
+        </section>
+    @endif
+
     <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -59,7 +76,7 @@
                         <td class="px-4 py-3 text-xs">{{ $entry->created_at->timezone('Asia/Jakarta')->format('d-m-Y H:i') }}</td>
                         <td class="px-4 py-3">
                             {{ $typeLabels[$entry->type] ?? $entry->type }}
-                            @if ($entry->payment_method) <span class="text-xs text-slate-500">· {{ strtoupper($entry->payment_method) }}</span> @endif
+                            @if ($entry->payment_method) <span class="text-xs text-slate-500">· {{ strtoupper(str_replace('_', ' ', $entry->payment_method)) }}</span> @endif
                         </td>
                         <td class="px-4 py-3">
                             {{ $entry->description }}
@@ -131,6 +148,40 @@
                     <input type="number" name="amount" min="1" step="1" required placeholder="Nominal (Rp)" class="w-full rounded-lg border-slate-300 text-sm">
                     <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800">Kembalikan Deposit</button>
                 </form>
+
+                @if ($refundable > 0)
+                    <form method="POST" action="{{ route('folio.post', $reservation) }}" class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                        @csrf
+                        <input type="hidden" name="kind" value="refund">
+                        <h2 class="text-sm font-semibold text-slate-700">Kembalikan Kelebihan Bayar</h2>
+                        <select name="payment_method" required class="w-full rounded-lg border-slate-300 text-sm">
+                            <option value="cash">Tunai</option>
+                            <option value="card">Kartu</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="qris">QRIS</option>
+                        </select>
+                        <input name="description" required maxlength="255" value="Pengembalian kelebihan bayar" class="w-full rounded-lg border-slate-300 text-sm">
+                        <input type="number" name="amount" min="0.01" max="{{ $refundable }}" step="0.01" required placeholder="Nominal (Rp)" class="w-full rounded-lg border-slate-300 text-sm">
+                        <p class="text-xs text-slate-500">Paling banyak {{ $rp($refundable) }}. Bukukan dahulu malam yang sudah lewat, agar yang dikembalikan benar-benar kelebihan bayar.</p>
+                        <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800">Kembalikan Dana</button>
+                    </form>
+                @endif
+
+                @if ($owed > 0 && $companies->isNotEmpty())
+                    <form method="POST" action="{{ route('city-ledger.transfer', $reservation) }}" class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                        @csrf
+                        <h2 class="text-sm font-semibold text-slate-700">Alihkan ke City Ledger</h2>
+                        <select name="company_id" required class="w-full rounded-lg border-slate-300 text-sm">
+                            <option value="">— pilih perusahaan atau agen —</option>
+                            @foreach ($companies as $company)
+                                <option value="{{ $company->id }}" @selected(old('company_id', $reservation->company_id) == $company->id)>{{ $company->name }}</option>
+                            @endforeach
+                        </select>
+                        <input type="number" name="amount" min="0.01" max="{{ $balance }}" step="0.01" value="{{ $balance }}" required class="w-full rounded-lg border-slate-300 text-sm">
+                        <p class="text-xs text-slate-500">Perusahaan menanggung tagihan ini sesuai jangka waktu kreditnya. Pengalihan ditolak jika melewati batas kredit.</p>
+                        <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800">Alihkan Tagihan</button>
+                    </form>
+                @endif
             </section>
         @endif
     @endcan

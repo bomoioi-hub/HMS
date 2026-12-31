@@ -177,4 +177,10 @@ class SeasonalRateService
 
         return count($distinct) === 1 ? $distinct[0] : null;
     }
+
+    /** Tarif setelah diskon persen, dibulatkan ke dua desimal. */
+    public function discounted(string $rate, string $discountPercent): string
+    {
+        return number_format(round((float) $rate * (100 - (float) $discountPercent) / 100, 2), 2, '.', '');
+    }
 }

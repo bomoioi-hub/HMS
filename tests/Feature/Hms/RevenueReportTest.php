@@ -129,6 +129,15 @@ class RevenueReportTest extends TestCase
         $this->assertSame(100000000, $metrics['room_revenue_cents']);
     }
 
+    public function test_keluar_pada_hari_masuk_tetap_dihitung_satu_malam(): void
+    {
+        $this->stay($this->makeRoom($this->makeRoomType(), '308'), '2027-03-01', '2027-03-03', Reservation::CHECKED_OUT, 1000000, null, '2027-03-01');
+
+        $metrics = $this->report->forPeriod(Carbon::parse('2027-03-01', 'Asia/Jakarta'), Carbon::parse('2027-03-05', 'Asia/Jakarta'));
+
+        $this->assertSame([1, 100000000], [$metrics['nights_sold'], $metrics['room_revenue_cents']]);
+    }
+
     public function test_kepulangan_lebih_lambat_tidak_menambah_malam_terjual(): void
     {
         $type = $this->makeRoomType();

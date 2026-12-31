@@ -134,11 +134,13 @@ class SalesPostingService
         };
     }
 
+    /** Akun yang menerima pelunasan: kas, bank, atau piutang city ledger bila tagihan dialihkan. */
     private function cashCode(?string $method): string
     {
         return match ($method) {
             'cash' => Account::CASH,
             'card', 'transfer', 'qris' => Account::BANK,
+            FolioEntry::METHOD_CITY_LEDGER => Account::CITY_LEDGER_RECEIVABLE,
             default => throw new BusinessRuleException('Metode pembayaran wajib dipilih agar kas atau bank dapat dijurnal.'),
         };
     }

@@ -37,6 +37,7 @@ class Reservation extends Model
     protected $fillable = [
         'code',
         'guest_id',
+        'company_id',
         'room_type_id',
         'room_id',
         'check_in_date',
@@ -73,6 +74,11 @@ class Reservation extends Model
         return $this->belongsTo(Guest::class);
     }
 
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
     public function roomType(): BelongsTo
     {
         return $this->belongsTo(RoomType::class);
@@ -86,6 +92,12 @@ class Reservation extends Model
     public function rfidCards(): HasMany
     {
         return $this->hasMany(RfidCard::class);
+    }
+
+    /** Malam yang sewanya sudah dibukukan ke folio. */
+    public function nightCharges(): HasMany
+    {
+        return $this->hasMany(RoomNightCharge::class);
     }
 
     public static function generateCode(): string

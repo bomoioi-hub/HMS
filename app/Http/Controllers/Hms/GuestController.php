@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hms;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
 use App\Services\Audit\AuditLogger;
+use App\Services\Reservations\GuestHistoryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,41 @@ class GuestController extends Controller
 
     public function store(Request $request, AuditLogger $audit): RedirectResponse
     {
+        $guest = Guest::create($this->validated($request));
+        $audit->log('guest.created', $guest);
+
+        return redirect()->route('guests.index')
+            ->with('success', 'Data tamu '.$guest->full_name.' berhasil disimpan.');
+    }
+
+    public function show(Guest $guest, GuestHistoryService $history): View
+    {
+        return view('hms.guests.show', [
+            'guest' => $guest,
+            'summary' => $history->summarize($guest),
+            'reservations' => $guest->reservations()->with(['room', 'roomType'])->orderByDesc('check_in_date')->orderByDesc('id')->paginate(15),
+        ]);
+    }
+
+    public function edit(Guest $guest): View
+    {
+        return view('hms.guests.edit', ['guest' => $guest]);
+    }
+
+    public function update(Request $request, Guest $guest, AuditLogger $audit): RedirectResponse
+    {
+        $guest->fill($this->validated($request));
+        // Hanya nama kolom yang dicatat, agar data pribadi tamu tidak tersalin ke jejak audit.
+        $changed = array_keys($guest->getDirty());
+        $guest->save();
+        $audit->log('guest.updated', $guest, ['fields' => $changed]);
+
+        return redirect()->route('guests.show', $guest)->with('success', 'Data tamu '.$guest->full_name.' diperbarui.');
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request): array
+    {
         $validated = $request->validate([
             'full_name' => ['required', 'string', 'max:150'],
             'id_type' => ['nullable', 'in:KTP,Paspor,SIM,Lainnya'],
@@ -50,12 +86,6 @@ class GuestController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $validated['is_vip'] = $request->boolean('is_vip');
-
-        $guest = Guest::create($validated);
-        $audit->log('guest.created', $guest);
-
-        return redirect()->route('guests.index')
-            ->with('success', 'Data tamu '.$guest->full_name.' berhasil disimpan.');
+        return [...$validated, 'is_vip' => $request->boolean('is_vip')];
     }
 }

@@ -17,6 +17,7 @@ class ChartOfAccountsSeeder extends Seeder
         ['code' => Account::CASH, 'name' => 'Kas', 'type' => Account::TYPE_ASSET],
         ['code' => Account::BANK, 'name' => 'Bank', 'type' => Account::TYPE_ASSET],
         ['code' => Account::GUEST_RECEIVABLE, 'name' => 'Piutang Tamu', 'type' => Account::TYPE_ASSET],
+        ['code' => Account::CITY_LEDGER_RECEIVABLE, 'name' => 'Piutang City Ledger', 'type' => Account::TYPE_ASSET],
         ['code' => Account::ACCOUNTS_PAYABLE, 'name' => 'Utang Usaha', 'type' => Account::TYPE_LIABILITY],
         ['code' => Account::PBJT_PAYABLE, 'name' => 'Utang PBJT', 'type' => Account::TYPE_LIABILITY],
         ['code' => Account::DEPOSIT_LIABILITY, 'name' => 'Utang Deposit Tamu', 'type' => Account::TYPE_LIABILITY],

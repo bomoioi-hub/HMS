@@ -25,10 +25,11 @@ class CheckOutService
         private readonly AuditLogger $audit,
         private readonly JournalService $journal,
         private readonly RfidCardService $cards,
+        private readonly RoomChargeService $roomCharges,
     ) {}
 
     /**
-     * Check-out hanya berhasil jika saldo folio nol. Setelah itu kamar menjadi Kosong Kotor
+     * Malam yang belum dibukukan ditagihkan lebih dulu, lalu check-out hanya berhasil jika saldo folio nol. Setelah itu kamar menjadi Kosong Kotor
      * untuk housekeeping, dan kartu aktif tamu ditandai kedaluwarsa.
      *
      * Catatan: penandaan kartu di basis data tidak sama dengan penonaktifan kunci fisik.
@@ -36,6 +37,11 @@ class CheckOutService
      */
     public function checkOut(Reservation $reservation, User $actor): Reservation
     {
+        // Disimpan terpisah dari transaksi check-out, agar tagihannya tetap tercatat dan terlihat bila saldo belum nol.
+        if ($reservation->refresh()->status === Reservation::CHECKED_IN) {
+            $this->roomCharges->postDueNights($reservation, $this->roomCharges->departureThrough($reservation), $actor);
+        }
+
         return DB::transaction(function () use ($reservation, $actor) {
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
 

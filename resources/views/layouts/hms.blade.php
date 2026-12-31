@@ -42,6 +42,9 @@
             @can('rooms.view')
                 <a href="{{ route('rooms.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('rooms.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Peta Kamar</a>
             @endcan
+            @can('nightaudit.view')
+                <a href="{{ route('night-audit.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('night-audit.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Night Audit</a>
+            @endcan
             @can('tax.view')
                 <a href="{{ route('tax.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('tax.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Tarif PBJT</a>
             @endcan
@@ -55,6 +58,9 @@
                 <a href="{{ route('inventory.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('inventory.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Persediaan</a>
                 <a href="{{ route('suppliers.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('suppliers.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Pemasok & Utang</a>
                 <a href="{{ route('purchase-orders.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('purchase-orders.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Pesanan Pembelian</a>
+            @endcan
+            @can('cityledger.view')
+                <a href="{{ route('city-ledger.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('city-ledger.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">City Ledger</a>
             @endcan
             @can('accounting.view')
                 <a href="{{ route('accounting.journal') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('accounting.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Pembukuan</a>

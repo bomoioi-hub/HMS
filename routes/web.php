@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Hms\AccountingController;
+use App\Http\Controllers\Hms\CityLedgerController;
 use App\Http\Controllers\Hms\DashboardController;
 use App\Http\Controllers\Hms\FolioController;
 use App\Http\Controllers\Hms\FrontOfficeController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Hms\HotelProfileController;
 use App\Http\Controllers\Hms\HousekeepingController;
 use App\Http\Controllers\Hms\HousekeepingIssueController;
 use App\Http\Controllers\Hms\InventoryController;
+use App\Http\Controllers\Hms\NightAuditController;
 use App\Http\Controllers\Hms\PurchaseOrderController;
 use App\Http\Controllers\Hms\ReservationCalendarController;
 use App\Http\Controllers\Hms\ReservationController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
 use App\Http\Controllers\Hms\RoomSupplyController;
 use App\Http\Controllers\Hms\SeasonalRateController;
+use App\Http\Controllers\Hms\StayChangeController;
 use App\Http\Controllers\Hms\SupplierController;
 use App\Http\Controllers\Hms\TaxController;
 use App\Http\Controllers\ProfileController;
@@ -72,6 +75,12 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:guests.manage')->name('guests.create');
     Route::post('/tamu', [GuestController::class, 'store'])
         ->middleware('permission:guests.manage')->name('guests.store');
+    Route::get('/tamu/{guest}', [GuestController::class, 'show'])
+        ->middleware('permission:guests.view')->name('guests.show');
+    Route::get('/tamu/{guest}/ubah', [GuestController::class, 'edit'])
+        ->middleware('permission:guests.manage')->name('guests.edit');
+    Route::put('/tamu/{guest}', [GuestController::class, 'update'])
+        ->middleware('permission:guests.manage')->name('guests.update');
 
     Route::get('/reservasi', [ReservationController::class, 'index'])
         ->middleware('permission:reservations.view')->name('reservations.index');
@@ -86,6 +95,15 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::post('/reservasi/{reservation}/batal', [ReservationController::class, 'cancel'])
         ->middleware('permission:reservations.cancel')->name('reservations.cancel');
 
+    Route::get('/reservasi/{reservation}/ubah', [StayChangeController::class, 'edit'])
+        ->middleware('permission:reservations.manage')->name('reservations.change');
+    Route::put('/reservasi/{reservation}/jadwal', [StayChangeController::class, 'reschedule'])
+        ->middleware('permission:reservations.manage')->name('reservations.reschedule');
+    Route::post('/reservasi/{reservation}/perpanjang', [StayChangeController::class, 'extend'])
+        ->middleware(['permission:frontoffice.checkin', 'throttle:30,1'])->name('reservations.extend');
+    Route::post('/reservasi/{reservation}/pindah-kamar', [StayChangeController::class, 'moveRoom'])
+        ->middleware(['permission:reservations.manage', 'throttle:30,1'])->name('reservations.move');
+
     Route::post('/reservasi/{reservation}/check-in', [FrontOfficeController::class, 'checkIn'])
         ->middleware(['permission:frontoffice.checkin', 'throttle:30,1'])->name('reservations.checkin');
     Route::post('/reservasi/{reservation}/check-out', [FrontOfficeController::class, 'checkOut'])
@@ -95,6 +113,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:folio.view')->name('folio.show');
     Route::post('/reservasi/{reservation}/folio', [FolioController::class, 'post'])
         ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.post');
+    Route::post('/reservasi/{reservation}/folio/malam', [FolioController::class, 'postNights'])
+        ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.post-nights');
     Route::post('/folio/entri/{entry}/balik', [FolioController::class, 'reverse'])
         ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.reverse');
 
@@ -183,6 +203,29 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             ->middleware('permission:inventory.manage')->name('store');
         Route::post('/{supplier}/bayar', [SupplierController::class, 'pay'])
             ->middleware(['permission:suppliers.pay', 'throttle:30,1'])->name('pay');
+    });
+
+    Route::prefix('city-ledger')->name('city-ledger.')->middleware('permission:cityledger.view')->group(function () {
+        Route::get('/', [CityLedgerController::class, 'index'])->name('index');
+        Route::get('/perusahaan/{company}', [CityLedgerController::class, 'show'])->name('show');
+        Route::post('/perusahaan', [CityLedgerController::class, 'store'])
+            ->middleware('permission:cityledger.manage')->name('store');
+        Route::put('/perusahaan/{company}', [CityLedgerController::class, 'update'])
+            ->middleware('permission:cityledger.manage')->name('update');
+        Route::post('/tagihan/{invoice}/bayar', [CityLedgerController::class, 'pay'])
+            ->middleware(['permission:cityledger.receive', 'throttle:30,1'])->name('pay');
+    });
+    // Pengalihan adalah pelunasan folio oleh front office, sehingga mengikuti izin folio dan dibatasi oleh batas kredit.
+    Route::post('/reservasi/{reservation}/folio/city-ledger', [CityLedgerController::class, 'transfer'])
+        ->middleware(['permission:folio.post', 'throttle:30,1'])->name('city-ledger.transfer');
+
+    Route::prefix('night-audit')->name('night-audit.')->middleware('permission:nightaudit.view')->group(function () {
+        Route::get('/', [NightAuditController::class, 'index'])->name('index');
+        Route::get('/{closing}', [NightAuditController::class, 'show'])->name('show');
+        Route::post('/', [NightAuditController::class, 'store'])
+            ->middleware(['permission:nightaudit.close', 'throttle:30,1'])->name('store');
+        Route::post('/tidak-datang/{reservation}', [NightAuditController::class, 'noShow'])
+            ->middleware('permission:nightaudit.close')->name('no-show');
     });
 
     Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {

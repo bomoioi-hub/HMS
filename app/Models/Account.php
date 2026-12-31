@@ -22,6 +22,9 @@ class Account extends Model
 
     public const GUEST_RECEIVABLE = '1201';
 
+    /** Piutang kepada perusahaan dan agen perjalanan atas tagihan tamu yang dialihkan. */
+    public const CITY_LEDGER_RECEIVABLE = '1202';
+
     public const PBJT_PAYABLE = '2101';
 
     /** Kewajiban kepada tamu atas deposit yang belum diterapkan ke tagihan atau dikembalikan. */

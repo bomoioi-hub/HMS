@@ -47,11 +47,11 @@ class RevenueReportService
             $checkIn = Carbon::parse($stay->check_in_date->toDateString(), 'Asia/Jakarta')->startOfDay();
             $checkOut = Carbon::parse($stay->check_out_date->toDateString(), 'Asia/Jakarta')->startOfDay();
 
-            // Kepulangan lebih awal mengurangi malam terjual. Kepulangan lebih lambat tidak menambah malam,
+            // Kepulangan lebih awal mengurangi malam terjual, tetapi malam pertama selalu ditagih. Kepulangan lebih lambat tidak menambah malam,
             // karena tamu hanya membayar malam yang dipesan.
             if ($stay->status === Reservation::CHECKED_OUT && $stay->actual_check_out_date) {
                 $actual = Carbon::parse($stay->actual_check_out_date->toDateString(), 'Asia/Jakarta')->startOfDay();
-                $checkOut = $actual->min($checkOut);
+                $checkOut = $actual->min($checkOut)->max($checkIn->copy()->addDay());
             }
 
             $firstNight = $checkIn->max($first);

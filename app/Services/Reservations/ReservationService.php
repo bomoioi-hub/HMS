@@ -57,6 +57,7 @@ class ReservationService
                 $reservation = Reservation::create([
                     'code' => Reservation::generateCode(),
                     'guest_id' => $data['guest_id'],
+                    'company_id' => $data['company_id'] ?? null,
                     'room_type_id' => $room->room_type_id,
                     'room_id' => $room->id,
                     'check_in_date' => $checkIn->toDateString(),
@@ -137,9 +138,7 @@ class ReservationService
             return $calendarRate;
         }
 
-        $discounted = round((float) $calendarRate * (100 - (float) $discountPercent) / 100, 2);
-
-        return number_format($discounted, 2, '.', '');
+        return $this->seasonalRates->discounted($calendarRate, $discountPercent);
     }
 
     /**

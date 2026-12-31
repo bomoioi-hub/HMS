@@ -29,7 +29,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($guests as $guest)
                     <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-medium text-[#14304F]">{{ $guest->full_name }}</td>
+                        <td class="px-4 py-3 font-medium"><a href="{{ route('guests.show', $guest) }}" class="text-[#14304F] underline">{{ $guest->full_name }}</a></td>
                         <td class="px-4 py-3 text-slate-600">{{ $guest->phone ?? '—' }}<br><span class="text-xs">{{ $guest->email }}</span></td>
                         <td class="px-4 py-3 text-slate-600">{{ $guest->nationality ?? '—' }}</td>
                         <td class="px-4 py-3 text-slate-600">{{ $guest->corporate_name ?? '—' }}</td>

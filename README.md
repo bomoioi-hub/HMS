@@ -16,7 +16,7 @@ Seluruh tangkapan layar diambil dari aplikasi yang berjalan dengan data fiktif. 
 
 ### Reservasi dan Front Office
 
-Petugas dapat membuat reservasi per kamar atau per grup, lalu memantau hunian lewat kalender 14 malam. Pemesanan ganda untuk kamar yang sama ditolak oleh constraint PostgreSQL, bukan hanya oleh aplikasi. Saat check-in, sistem membuka folio serta membebankan sewa kamar, service charge, dan PBJT. Check-out baru dapat dilakukan setelah saldo folio nol.
+Petugas dapat membuat reservasi per kamar atau per grup, lalu memantau hunian lewat kalender 14 malam. Pemesanan ganda untuk kamar yang sama ditolak oleh constraint PostgreSQL, bukan hanya oleh aplikasi. Saat check-in, sistem membuka folio. Sewa kamar, service charge, dan PBJT dibukukan per malam lewat night audit, dan malam yang belum dibukukan ditagihkan saat check-out. Check-out baru dapat dilakukan setelah saldo folio nol. Tanggal reservasi dapat diubah, tamu yang sedang menginap dapat diperpanjang atau dipindahkan ke kamar lain, dan profil tamu menampilkan riwayat menginapnya.
 
 | Daftar reservasi | Kalender reservasi |
 |---|---|
@@ -53,6 +53,8 @@ Persediaan dinilai dengan biaya rata-rata bergerak dan memberi peringatan ketika
 ### Pembukuan dan Laporan
 
 Transaksi folio, restoran, dan persediaan dijurnal otomatis secara berpasangan. Dari jurnal itu tersedia buku besar, neraca saldo, dan laba rugi. Laporan revenue menghitung okupansi, ADR (tarif rata-rata kamar terjual), dan RevPAR (pendapatan per kamar tersedia). Saldo awal dan neraca belum didukung.
+
+Tagihan tamu dapat dialihkan ke city ledger, yaitu piutang kepada perusahaan atau agen perjalanan dengan batas kredit, jatuh tempo, dan umur piutang. Night audit menutup tanggal hotel satu per satu, membukukan sewa kamar malam itu, membekukan laporan hariannya, dan menolak jurnal baru pada tanggal yang sudah ditutup.
 
 | Jurnal umum | Laporan revenue |
 |---|---|
@@ -117,7 +119,7 @@ Seeder membuat satu akun untuk setiap peran dengan format `<nama-peran>@hms.test
 | Keuangan dan audit | `accounting-manager`, `accountant`, `finance-staff`, `internal-auditor` |
 | Perangkat dan keamanan | `hardware-administrator`, `security-manager` |
 
-Menu yang tampil mengikuti izin setiap peran. Pemetaan lengkapnya ada di `database/seeders/RolePermissionSeeder.php`. Pendaftaran publik dinonaktifkan, dan layar pengelolaan pengguna belum tersedia.
+Menu yang tampil mengikuti izin setiap peran. Pemetaan lengkapnya ada di `database/seeders/RolePermissionSeeder.php`. Setelah memperbarui aplikasi yang sudah berjalan, jalankan `php artisan db:seed --class=RolePermissionSeeder` agar izin baru terpasang. Perintah ini mengembalikan izin setiap peran bawaan ke pemetaan tersebut. Pendaftaran publik dinonaktifkan, dan layar pengelolaan pengguna belum tersedia.
 
 ## Konfigurasi
 

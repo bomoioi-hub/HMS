@@ -5,14 +5,17 @@ namespace Tests\Concerns;
 use App\Models\Guest;
 use App\Models\HardwareDevice;
 use App\Models\HardwareVendor;
+use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\TaxCategory;
 use App\Models\User;
+use App\Services\Folio\RoomChargeService;
 use App\Services\Tax\TaxService;
 use Database\Seeders\ChartOfAccountsSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\TaxCategorySeeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 trait CreatesHotelData
@@ -86,6 +89,14 @@ trait CreatesHotelData
     protected function makeGuest(string $name = 'Budi Santoso'): Guest
     {
         return Guest::create(['full_name' => $name, 'is_vip' => false]);
+    }
+
+    /** Membukukan seluruh malam yang dipesan, seolah-olah masa menginapnya sudah lewat. Waktu uji maju ke tanggal check-out. */
+    protected function postBookedNights(Reservation $reservation, User $actor): void
+    {
+        $checkOut = $reservation->check_out_date->toDateString();
+        $this->travelTo(Carbon::parse($checkOut.' 11:00', 'Asia/Jakarta'));
+        app(RoomChargeService::class)->postDueNights($reservation, $checkOut, $actor);
     }
 
     protected function makeEncoder(bool $simulation = true): HardwareDevice
