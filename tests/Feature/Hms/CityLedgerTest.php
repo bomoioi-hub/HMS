@@ -170,7 +170,8 @@ class CityLedgerTest extends TestCase
 
         $invoice = $this->transfer($reservation, $company, '2000000');
         $manager = $this->makeUserWithRole('Accounting Manager');
-        $this->actingAs($manager)->get(route('city-ledger.index'))->assertOk()->assertSee('PT Uji Tampilan')->assertSee('2.000.000');
+        $this->actingAs($manager)->get(route('city-ledger.index'))->assertOk()->assertSee('PT Uji Tampilan')->assertSee('2.000.000')
+            ->assertDontSee('value="PT Uji Tampilan"', false);
         $this->actingAs($manager)->get(route('city-ledger.show', $company))->assertOk()->assertSee($invoice->number);
     }
 

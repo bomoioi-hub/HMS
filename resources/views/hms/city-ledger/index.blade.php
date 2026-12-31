@@ -54,7 +54,7 @@
             <h2 class="mb-3 text-sm font-semibold text-slate-700">Tambah Perusahaan atau Agen</h2>
             <form method="POST" action="{{ route('city-ledger.store') }}" class="grid grid-cols-1 gap-3 text-sm text-slate-700 md:grid-cols-3">
                 @csrf
-                @include('hms.city-ledger._company-fields')
+                @include('hms.city-ledger._company-fields', ['company' => null])
                 <div class="md:col-span-3 flex justify-end">
                     <button class="rounded-lg bg-[#14304F] px-4 py-2 text-white hover:bg-[#1d4170]">Simpan</button>
                 </div>
