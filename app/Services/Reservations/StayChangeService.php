@@ -8,7 +8,6 @@ use App\Models\RfidCard;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
-use App\Services\Folio\FolioService;
 use App\Services\Folio\RoomChargeService;
 use App\Services\Housekeeping\RoomStatusService;
 use Illuminate\Database\Eloquent\Collection;
@@ -30,7 +29,6 @@ class StayChangeService
     public function __construct(
         private readonly AvailabilityService $availability,
         private readonly SeasonalRateService $seasonalRates,
-        private readonly FolioService $folios,
         private readonly RoomChargeService $roomCharges,
         private readonly RoomStatusService $rooms,
         private readonly AuditLogger $audit,
@@ -77,7 +75,7 @@ class StayChangeService
         });
     }
 
-    /** Memperpanjang tamu yang sedang menginap dan membebankan malam tambahan ke folio. */
+    /** Memperpanjang tamu yang sedang menginap. Malam tambahan dibukukan per malam seperti malam lainnya. */
     public function extend(Reservation $reservation, string $checkOutDate, User $actor): Reservation
     {
         return DB::transaction(function () use ($reservation, $checkOutDate, $actor) {
@@ -102,19 +100,10 @@ class StayChangeService
             $this->assertRateForNewNights($reservation, $checkIn, $checkOut, $actor);
             $this->saveOrFailOnOverlap($reservation, ['check_out_date' => $checkOut->toDateString()]);
 
-            $nights = (int) $previous->diffInDays($checkOut);
-            $this->roomCharges->post(
-                $this->folios->openFor($reservation),
-                'Perpanjangan kamar '.$reservation->room->number,
-                $nights,
-                (string) $reservation->rate_per_night,
-                $actor,
-            );
-
             $this->audit->log('reservation.extended', $reservation, [
                 'from' => $previous->toDateString(),
                 'to' => $checkOut->toDateString(),
-                'nights' => $nights,
+                'nights' => (int) $previous->diffInDays($checkOut),
             ]);
 
             return $reservation;
@@ -146,6 +135,11 @@ class StayChangeService
 
             if ($to->room_type_id !== $reservation->room_type_id && ! $actor->can('rates.manage')) {
                 throw new BusinessRuleException('Pindah ke tipe kamar lain dengan tarif yang sama hanya dapat disetujui Hotel Manager.');
+            }
+
+            // Malam yang sudah lewat dibukukan dengan nomor kamar lama.
+            if ($reservation->status === Reservation::CHECKED_IN) {
+                $this->roomCharges->postDueNights($reservation, Carbon::yesterday('Asia/Jakarta')->toDateString(), $actor);
             }
 
             $this->saveOrFailOnOverlap($reservation, ['room_id' => $to->id, 'room_type_id' => $to->room_type_id]);

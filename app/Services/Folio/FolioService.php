@@ -37,6 +37,7 @@ class FolioService
         );
     }
 
+    /** @param  string|null  $entryDate  tanggal jurnal, hari ini bila kosong */
     public function post(
         Folio $folio,
         string $type,
@@ -45,6 +46,7 @@ class FolioService
         string $amount,
         User $actor,
         ?string $paymentMethod = null,
+        ?string $entryDate = null,
     ): FolioEntry {
         if (! in_array($type, self::MANUAL_TYPES, true)) {
             throw new BusinessRuleException('Jenis entri tidak dikenal.');
@@ -58,7 +60,7 @@ class FolioService
             throw new BusinessRuleException('Metode pembayaran wajib dipilih.');
         }
 
-        return DB::transaction(function () use ($folio, $type, $category, $description, $amount, $actor, $paymentMethod) {
+        return DB::transaction(function () use ($folio, $type, $category, $description, $amount, $actor, $paymentMethod, $entryDate) {
             $this->lockAndRefresh($folio);
 
             if (! $folio->isOpen()) {
@@ -71,6 +73,10 @@ class FolioService
 
             if ($type === 'deposit_refund' && Money::toCents($amount) > $this->heldDepositCents($folio)) {
                 throw new BusinessRuleException('Pengembalian deposit melebihi deposit yang masih ditahan.');
+            }
+
+            if ($type === 'refund' && Money::toCents($amount) > $this->refundableCents($folio)) {
+                throw new BusinessRuleException('Pengembalian dana melebihi kelebihan bayar tamu. Deposit dikembalikan lewat Kembalikan Deposit.');
             }
 
             $entry = FolioEntry::create([
@@ -89,7 +95,7 @@ class FolioService
                 'amount' => $amount,
             ]);
 
-            $this->sales->postFolioEntry($entry, $actor);
+            $this->sales->postFolioEntry($entry, $actor, $entryDate);
 
             return $entry;
         });
@@ -172,6 +178,12 @@ class FolioService
             ->value('held');
 
         return Money::toCents((string) $held);
+    }
+
+    /** Kelebihan bayar yang dapat dikembalikan dalam sen, di luar deposit yang masih ditahan. */
+    public function refundableCents(Folio $folio): int
+    {
+        return max(0, -Money::toCents($folio->balance()) - $this->heldDepositCents($folio));
     }
 
     /**

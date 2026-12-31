@@ -12,6 +12,7 @@ use App\Services\Reservations\ReservationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class NightAuditController extends Controller
 {
@@ -24,9 +25,20 @@ class NightAuditController extends Controller
             'date' => $date,
             'canClose' => $canClose,
             'blockers' => $canClose ? $nightAudit->blockers($date) : null,
+            'pending' => $canClose ? $this->pendingRoomCharges($nightAudit, $date) : null,
             'summary' => $canClose ? $summaries->forDate($date) : null,
             'closings' => DailyClosing::with('closer')->orderByDesc('business_date')->paginate(15),
         ]);
+    }
+
+    /** @return array{nights: int, cents: int}|null kosong bila tarif pajak belum dikonfigurasi */
+    private function pendingRoomCharges(NightAuditService $nightAudit, Carbon $date): ?array
+    {
+        try {
+            return $nightAudit->pendingRoomCharges($date);
+        } catch (BusinessRuleException) {
+            return null;
+        }
     }
 
     public function show(DailyClosing $closing): View

@@ -43,18 +43,20 @@ class StayChangeTest extends TestCase
         $this->room = $this->makeRoom($this->type, '801');
     }
 
-    public function test_perpanjangan_membebankan_hanya_malam_tambahan_beserta_service_dan_pbjt(): void
+    public function test_malam_perpanjangan_dibukukan_per_malam_bukan_saat_diperpanjang(): void
     {
         $reservation = $this->checkedIn();
-        $before = (float) $this->balance($reservation);
 
         $this->actingAs($this->receptionist)
             ->post(route('reservations.extend', $reservation), ['check_out_date' => $this->day(4)])
             ->assertSessionHas('success');
 
         $this->assertSame($this->day(4), $reservation->refresh()->check_out_date->toDateString());
-        // 2 malam × 1.000.000, ditambah service 10%, lalu PBJT 10% atas keduanya.
-        $this->assertSame(2420000.0, (float) $this->balance($reservation) - $before);
+        $this->assertSame('0.00', $this->balance($reservation));
+
+        // 4 malam × 1.000.000, ditambah service 10%, lalu PBJT 10% atas keduanya.
+        $this->postBookedNights($reservation, $this->receptionist);
+        $this->assertSame('4840000.00', $this->balance($reservation));
     }
 
     public function test_perpanjangan_ditolak_jika_kamar_sudah_dipesan_tamu_berikutnya(): void

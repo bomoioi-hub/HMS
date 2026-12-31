@@ -113,6 +113,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:folio.view')->name('folio.show');
     Route::post('/reservasi/{reservation}/folio', [FolioController::class, 'post'])
         ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.post');
+    Route::post('/reservasi/{reservation}/folio/malam', [FolioController::class, 'postNights'])
+        ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.post-nights');
     Route::post('/folio/entri/{entry}/balik', [FolioController::class, 'reverse'])
         ->middleware(['permission:folio.post', 'throttle:30,1'])->name('folio.reverse');
 

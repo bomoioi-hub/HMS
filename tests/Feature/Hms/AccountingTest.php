@@ -16,6 +16,7 @@ use App\Services\Accounting\AccountingReportService;
 use App\Services\Accounting\JournalService;
 use App\Services\Folio\CheckInService;
 use App\Services\Folio\FolioService;
+use App\Services\Folio\RoomChargeService;
 use App\Services\Reservations\ReservationService;
 use App\Services\Restaurant\RestaurantOrderService;
 use Illuminate\Database\QueryException;
@@ -47,21 +48,22 @@ class AccountingTest extends TestCase
         $this->makeTaxRate(TaxCategory::SERVICE_CHARGE, '0');
     }
 
-    /** Reservasi hari ini selama dua malam dengan tarif 1.000.000 per malam, sehingga biaya kamar 2.000.000. */
+    /** Reservasi hari ini selama satu malam dengan tarif 2.000.000 yang sudah dibukukan ke folio. */
     private function checkedInFolio(string $roomNumber = '601'): Folio
     {
-        $type = $this->makeRoomType('DLX', 1000000);
+        $type = $this->makeRoomType('DLX', 2000000);
         $room = $this->makeRoom($type, $roomNumber);
 
         $reservation = app(ReservationService::class)->create([
             'guest_id' => $this->makeGuest()->id,
             'room_id' => $room->id,
             'check_in_date' => now('Asia/Jakarta')->toDateString(),
-            'check_out_date' => now('Asia/Jakarta')->addDays(2)->toDateString(),
-            'rate_per_night' => 1000000,
+            'check_out_date' => now('Asia/Jakarta')->addDay()->toDateString(),
+            'rate_per_night' => 2000000,
         ], $this->receptionist);
 
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        app(RoomChargeService::class)->postDueNights($reservation, now('Asia/Jakarta')->toDateString(), $this->receptionist);
 
         return Folio::where('reservation_id', $reservation->id)->firstOrFail();
     }

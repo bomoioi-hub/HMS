@@ -54,6 +54,8 @@ class EndToEndStayTest extends TestCase
         $this->assertSame(Reservation::CHECKED_IN, $reservation->refresh()->status);
         $this->assertSame(Room::OCCUPIED, $this->room->refresh()->status);
 
+        // Tamu keluar pada hari yang sama, sehingga satu malam dibukukan sebelum dibayar.
+        $this->post(route('folio.post-nights', $reservation))->assertSessionHas('success');
         $balance = Folio::where('reservation_id', $reservation->id)->firstOrFail()->balance();
         $this->assertGreaterThan(0, (float) $balance, 'Tagihan kamar dan PBJT seharusnya sudah masuk folio.');
 

@@ -41,14 +41,17 @@ class GuestProfileTest extends TestCase
 
     public function test_riwayat_hanya_menghitung_menginap_yang_terjadi(): void
     {
-        app(CheckInService::class)->checkIn($this->reserve(0, 2), $this->receptionist);
+        $checkInDate = now('Asia/Jakarta')->toDateString();
+        $reservation = app(CheckInService::class)->checkIn($this->reserve(0, 2), $this->receptionist);
         app(ReservationService::class)->cancel($this->reserve(5, 9), $this->receptionist, 'Batal');
         $this->reserve(20, 25);
+
+        $this->postBookedNights($reservation, $this->receptionist);
 
         $summary = app(GuestHistoryService::class)->summarize($this->guest);
 
         $this->assertSame([1, 2, 1, 0], [$summary['stays'], $summary['nights'], $summary['cancelled'], $summary['no_shows']]);
-        $this->assertSame(now('Asia/Jakarta')->toDateString(), $summary['last_check_in']->toDateString());
+        $this->assertSame($checkInDate, $summary['last_check_in']->toDateString());
         // 2 malam × 1.000.000 ditambah PBJT 10%.
         $this->assertSame(220000000, $summary['spending_cents']);
         $this->actingAs($this->receptionist)->get(route('guests.show', $this->guest))->assertOk()->assertSee('2.200.000');

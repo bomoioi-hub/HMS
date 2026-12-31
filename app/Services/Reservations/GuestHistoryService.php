@@ -31,12 +31,12 @@ class GuestHistoryService
         ];
     }
 
-    /** Kepulangan lebih awal mengurangi malam, sama seperti pada laporan revenue. */
+    /** Kepulangan lebih awal mengurangi malam sampai minimal satu, sama seperti pada laporan revenue. */
     private function nights(Reservation $stay): int
     {
         $end = $stay->actual_check_out_date?->min($stay->check_out_date) ?? $stay->check_out_date;
 
-        return max(0, (int) $stay->check_in_date->diffInDays($end));
+        return max(1, (int) $stay->check_in_date->diffInDays($end));
     }
 
     /** Seluruh biaya pada folio tamu, termasuk service charge dan PBJT, dikurangi nota kredit. */

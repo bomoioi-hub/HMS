@@ -38,7 +38,7 @@
                     <label class="block text-sm text-slate-700">Check-out baru
                         <input type="date" name="check_out_date" min="{{ $reservation->check_out_date->copy()->addDay()->toDateString() }}" value="{{ old('check_out_date') }}" required class="mt-1 w-full rounded-lg border-slate-300 text-sm">
                     </label>
-                    <p class="text-xs text-slate-500">Sewa malam tambahan, service charge, dan PBJT langsung dibebankan ke folio.</p>
+                    <p class="text-xs text-slate-500">Malam tambahan dibukukan ke folio satu per satu lewat night audit.</p>
                     <button class="rounded-lg bg-[#14304F] px-4 py-2 text-sm text-white hover:bg-[#1d4170]">Perpanjang</button>
                 </form>
             @endif

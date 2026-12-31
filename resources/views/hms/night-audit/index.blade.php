@@ -34,6 +34,14 @@
             </section>
         @endif
 
+        <p class="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            @if ($pending)
+                Menutup hari akan membukukan {{ $pending['nights'] }} malam kamar ke folio tamu, Rp {{ number_format($pending['cents'] / 100, 0, ',', '.') }} termasuk service charge dan PBJT. Ringkasan di bawah belum memuatnya.
+            @else
+                Sewa kamar belum dapat dihitung karena tarif service charge atau PBJT belum dikonfigurasi. Lengkapi di menu Pajak sebelum menutup hari.
+            @endif
+        </p>
+
         @include('hms.night-audit._summary')
 
         @can('nightaudit.close')

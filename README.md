@@ -16,7 +16,7 @@ Seluruh tangkapan layar diambil dari aplikasi yang berjalan dengan data fiktif. 
 
 ### Reservasi dan Front Office
 
-Petugas dapat membuat reservasi per kamar atau per grup, lalu memantau hunian lewat kalender 14 malam. Pemesanan ganda untuk kamar yang sama ditolak oleh constraint PostgreSQL, bukan hanya oleh aplikasi. Saat check-in, sistem membuka folio serta membebankan sewa kamar, service charge, dan PBJT. Check-out baru dapat dilakukan setelah saldo folio nol. Tanggal reservasi dapat diubah, tamu yang sedang menginap dapat diperpanjang atau dipindahkan ke kamar lain, dan profil tamu menampilkan riwayat menginapnya.
+Petugas dapat membuat reservasi per kamar atau per grup, lalu memantau hunian lewat kalender 14 malam. Pemesanan ganda untuk kamar yang sama ditolak oleh constraint PostgreSQL, bukan hanya oleh aplikasi. Saat check-in, sistem membuka folio. Sewa kamar, service charge, dan PBJT dibukukan per malam lewat night audit, dan malam yang belum dibukukan ditagihkan saat check-out. Check-out baru dapat dilakukan setelah saldo folio nol. Tanggal reservasi dapat diubah, tamu yang sedang menginap dapat diperpanjang atau dipindahkan ke kamar lain, dan profil tamu menampilkan riwayat menginapnya.
 
 | Daftar reservasi | Kalender reservasi |
 |---|---|
@@ -54,7 +54,7 @@ Persediaan dinilai dengan biaya rata-rata bergerak dan memberi peringatan ketika
 
 Transaksi folio, restoran, dan persediaan dijurnal otomatis secara berpasangan. Dari jurnal itu tersedia buku besar, neraca saldo, dan laba rugi. Laporan revenue menghitung okupansi, ADR (tarif rata-rata kamar terjual), dan RevPAR (pendapatan per kamar tersedia). Saldo awal dan neraca belum didukung.
 
-Tagihan tamu dapat dialihkan ke city ledger, yaitu piutang kepada perusahaan atau agen perjalanan dengan batas kredit, jatuh tempo, dan umur piutang. Night audit menutup tanggal hotel satu per satu, membekukan laporan hariannya, dan menolak jurnal baru pada tanggal yang sudah ditutup.
+Tagihan tamu dapat dialihkan ke city ledger, yaitu piutang kepada perusahaan atau agen perjalanan dengan batas kredit, jatuh tempo, dan umur piutang. Night audit menutup tanggal hotel satu per satu, membukukan sewa kamar malam itu, membekukan laporan hariannya, dan menolak jurnal baru pada tanggal yang sudah ditutup.
 
 | Jurnal umum | Laporan revenue |
 |---|---|

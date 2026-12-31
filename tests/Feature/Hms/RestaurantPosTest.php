@@ -177,8 +177,8 @@ class RestaurantPosTest extends TestCase
 
         $this->assertSame(RestaurantOrder::STATUS_CHARGED_TO_ROOM, $order->refresh()->status);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
-        // Kamar 2.000.000 + biaya restoran 130.000 + PBJT makanan dan minuman 10% (13.000).
-        $this->assertSame('2143000.00', $folio->balance());
+        // Biaya restoran 130.000 + PBJT makanan dan minuman 10% (13.000).
+        $this->assertSame('143000.00', $folio->balance());
         $this->assertTrue($folio->entries()
             ->where('type', 'charge')
             ->where('category', 'restaurant')

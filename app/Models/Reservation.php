@@ -94,6 +94,12 @@ class Reservation extends Model
         return $this->hasMany(RfidCard::class);
     }
 
+    /** Malam yang sewanya sudah dibukukan ke folio. */
+    public function nightCharges(): HasMany
+    {
+        return $this->hasMany(RoomNightCharge::class);
+    }
+
     public static function generateCode(): string
     {
         return 'RSV-'.Carbon::now('Asia/Jakarta')->format('Ymd').'-'.Str::upper(Str::random(5));

@@ -184,7 +184,10 @@ class CityLedgerTest extends TestCase
             'check_out_date' => now('Asia/Jakarta')->addDays(2)->toDateString(),
         ], $this->receptionist);
 
-        return app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $reservation = app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
+
+        return $reservation;
     }
 
     private function transfer(Reservation $reservation, Company $company, string $amount): CityLedgerInvoice

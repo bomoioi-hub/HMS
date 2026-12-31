@@ -53,16 +53,17 @@ class NightAuditTest extends TestCase
             ->post(route('night-audit.store'), ['business_date' => '2027-03-10', 'notes' => 'Aman'])
             ->assertSessionHas('success');
         // Transaksi setelah penutupan tidak mengubah laporan yang sudah dibekukan.
-        app(FolioService::class)->post($folio, 'payment', 'payment', 'Pelunasan', '1700000', $this->manager, 'cash');
+        app(FolioService::class)->post($folio, 'payment', 'payment', 'Bayar lagi', '600000', $this->manager, 'cash');
 
         $summary = DailyClosing::sole()->summary;
         $this->assertSame([1, 2], [$summary['occupancy']['sold'], $summary['occupancy']['available']]);
         $this->assertSame(100000000, $summary['occupancy']['room_revenue_cents']);
         $this->assertSame(1, $summary['movement']['arrivals']);
         $this->assertSame(['card' => 0, 'cash' => 0, 'qris' => 50000000, 'transfer' => 0], collect($summary['receipts'])->sortKeys()->all());
-        // Tagihan 2 malam ditambah PBJT 10% dikurangi pembayaran.
-        $this->assertSame(170000000, collect($summary['balances'])->firstWhere('code', Account::GUEST_RECEIVABLE)['cents']);
-        $this->assertSame(20000000, collect($summary['posted'])->firstWhere('code', Account::PBJT_PAYABLE)['cents']);
+        // Hanya malam yang ditutup yang dibukukan: 1.000.000 ditambah PBJT 10%, dikurangi pembayaran 500.000.
+        $this->assertSame(60000000, collect($summary['balances'])->firstWhere('code', Account::GUEST_RECEIVABLE)['cents']);
+        $this->assertSame(100000000, collect($summary['posted'])->firstWhere('code', Account::ROOM_REVENUE)['cents']);
+        $this->assertSame(10000000, collect($summary['posted'])->firstWhere('code', Account::PBJT_PAYABLE)['cents']);
     }
 
     public function test_hari_yang_belum_berakhir_tidak_dapat_ditutup(): void

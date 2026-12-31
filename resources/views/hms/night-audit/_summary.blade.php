@@ -24,7 +24,7 @@
                 <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $row['name'] }}</dt><dd>{{ $rp($row['cents']) }}</dd></div>
             @endforeach
         </dl>
-        <p class="mt-3 text-xs text-slate-500">Sewa kamar dibukukan sekaligus saat check-in atau perpanjangan, sehingga dapat berbeda dari pendapatan kamar malam itu.</p>
+        <p class="mt-3 text-xs text-slate-500">Sewa kamar malam itu dibukukan saat hari ditutup. Pembalikan entri dan malam yang dibebankan sebelum pembukuan per malam berlaku dapat membuat angkanya berbeda dari pendapatan kamar.</p>
     </div>
     <div class="rounded-xl border border-slate-200 bg-white p-5">
         <h3 class="mb-3 font-semibold text-slate-700">Penerimaan bersih</h3>

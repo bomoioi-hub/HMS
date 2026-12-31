@@ -243,6 +243,8 @@ class DepositLiabilityTest extends TestCase
             ->post(route('reservations.checkin', $reservation))
             ->assertSessionHasNoErrors();
 
+        $this->postBookedNights($reservation, $this->receptionist);
+
         return $reservation->refresh();
     }
 

@@ -22,7 +22,7 @@ class CheckInService
 
     /**
      * Check-in mengubah reservasi menjadi checked_in, kamar menjadi Terisi, dan membuka folio
-     * dengan biaya kamar (jumlah malam × tarif) serta deposit bila ada.
+     * beserta deposit bila ada. Sewa kamar dibukukan per malam oleh night audit, bukan saat check-in.
      */
     public function checkIn(Reservation $reservation, User $actor): Reservation
     {
@@ -61,8 +61,10 @@ class CheckInService
 
             $folio = $this->folios->openFor($reservation);
 
-            // Tarif pajak yang belum dikonfigurasi menggagalkan seluruh transaksi, termasuk perubahan status kamar.
-            $this->roomCharges->post($folio, 'Kamar '.$room->number, $reservation->nights(), (string) $reservation->rate_per_night, $actor);
+            // Tarif pajak yang belum dikonfigurasi menggagalkan seluruh transaksi, agar night audit tidak tertahan nanti.
+            if ((float) $reservation->rate_per_night > 0) {
+                $this->roomCharges->rates($today);
+            }
 
             if ((float) $reservation->deposit_amount > 0) {
                 $this->folios->post(

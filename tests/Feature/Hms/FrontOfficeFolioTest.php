@@ -54,7 +54,7 @@ class FrontOfficeFolioTest extends TestCase
         ], $this->receptionist);
     }
 
-    public function test_check_in_mengubah_kamar_terisi_dan_membuka_folio_dengan_biaya_kamar(): void
+    public function test_check_in_mengubah_kamar_terisi_dan_membuka_folio_tanpa_biaya_kamar(): void
     {
         $reservation = $this->todayReservation('501');
 
@@ -65,8 +65,8 @@ class FrontOfficeFolioTest extends TestCase
         $this->assertSame(Room::OCCUPIED, $reservation->room->refresh()->status);
 
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
-        $this->assertSame('2000000.00', $folio->balance());
-        $this->assertSame(1, $folio->entries()->where('type', 'charge')->count());
+        $this->assertSame('0.00', $folio->balance());
+        $this->assertSame(0, $folio->entries()->count());
     }
 
     public function test_check_in_ditolak_jika_kamar_belum_siap(): void
@@ -94,6 +94,7 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('504');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
 
         $this->expectException(BusinessRuleException::class);
         $this->expectExceptionMessage('Tagihan belum lunas');
@@ -105,6 +106,7 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('505');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
 
         app(FolioService::class)->post($folio, 'payment', 'payment', 'Lunas', '2500000', $this->receptionist, 'cash');
@@ -119,6 +121,7 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('506');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
 
         app(FolioService::class)->post($folio, 'payment', 'payment', 'Pelunasan', '2000000', $this->receptionist, 'card');
@@ -146,19 +149,21 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('507');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
 
         $charge = FolioEntry::where('folio_id', $folio->id)->where('type', 'charge')->firstOrFail();
         app(FolioService::class)->reverse($charge, $this->receptionist, 'Salah input malam');
 
-        $this->assertSame('0.00', $folio->refresh()->balance());
-        $this->assertSame(2, FolioEntry::where('folio_id', $folio->id)->count());
+        $this->assertSame('1000000.00', $folio->refresh()->balance());
+        $this->assertSame(3, FolioEntry::where('folio_id', $folio->id)->count());
     }
 
     public function test_entri_tidak_dapat_dibalik_dua_kali(): void
     {
         $reservation = $this->todayReservation('508');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
         $charge = FolioEntry::where('folio_id', $folio->id)->where('type', 'charge')->firstOrFail();
 
@@ -172,6 +177,7 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('509');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
         $entryId = FolioEntry::where('folio_id', $folio->id)->value('id');
 
@@ -187,6 +193,7 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('510');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
         app(FolioService::class)->post($folio, 'payment', 'payment', 'Lunas', '2000000', $this->receptionist, 'cash');
         app(CheckOutService::class)->checkOut($reservation->refresh(), $this->receptionist);
@@ -201,6 +208,7 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('511');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
         app(FolioService::class)->post($folio, 'payment', 'payment', 'Uang muka', '500000', $this->receptionist, 'cash');
 
@@ -223,6 +231,7 @@ class FrontOfficeFolioTest extends TestCase
     {
         $reservation = $this->todayReservation('511');
         app(CheckInService::class)->checkIn($reservation, $this->receptionist);
+        $this->postBookedNights($reservation, $this->receptionist);
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
         app(FolioService::class)->post($folio, 'payment', 'payment', 'Lunas', '2000000', $this->receptionist, 'cash');
 

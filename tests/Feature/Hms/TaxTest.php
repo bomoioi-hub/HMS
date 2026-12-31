@@ -119,7 +119,7 @@ class TaxTest extends TestCase
         $this->assertSame('vacant_clean', $room->refresh()->status);
     }
 
-    public function test_check_in_membebankan_pbjt_perhotelan_ke_folio(): void
+    public function test_malam_menginap_membebankan_pbjt_perhotelan_ke_folio(): void
     {
         $this->tax->createRate($this->category(TaxCategory::HOTEL), 'Kota Medan', '10', '2026-01-01', null, 'Perda uji', $this->accountant);
         $this->tax->createRate($this->category(TaxCategory::SERVICE_CHARGE), 'Kota Medan', '0', '2026-01-01', null, 'Kebijakan uji', $this->accountant);
@@ -135,12 +135,13 @@ class TaxTest extends TestCase
         ], $receptionist);
 
         app(CheckInService::class)->checkIn($reservation, $receptionist);
+        $this->postBookedNights($reservation, $receptionist);
 
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
         $this->assertSame('2200000.00', $folio->balance());
         $this->assertTrue($folio->entries()
             ->where('category', TaxCategory::HOTEL)
-            ->where('amount', '200000.00')
+            ->where('amount', '100000.00')
             ->exists());
     }
 
@@ -173,7 +174,7 @@ class TaxTest extends TestCase
         $this->assertSame(0, TaxRate::count());
     }
 
-    public function test_check_in_membebankan_service_charge_dan_pbjt_atas_service(): void
+    public function test_malam_menginap_membebankan_service_charge_dan_pbjt_atas_service(): void
     {
         $this->tax->createRate($this->category(TaxCategory::HOTEL), 'Kota Medan', '10', '2026-01-01', null, 'Perda uji', $this->accountant);
         $this->tax->createRate($this->category(TaxCategory::SERVICE_CHARGE), 'Kota Medan', '10', '2026-01-01', null, 'Kebijakan uji', $this->accountant);
@@ -189,11 +190,12 @@ class TaxTest extends TestCase
         ], $receptionist);
 
         app(CheckInService::class)->checkIn($reservation, $receptionist);
+        $this->postBookedNights($reservation, $receptionist);
 
-        // Sewa 2.000.000 + service 200.000 + PBJT 10% dari 2.200.000 (220.000) = 2.420.000.
+        // Per malam: sewa 1.000.000 + service 100.000 + PBJT 10% dari 1.100.000 (110.000) = 1.210.000, dikali 2 malam.
         $folio = Folio::where('reservation_id', $reservation->id)->firstOrFail();
         $this->assertSame('2420000.00', $folio->balance());
-        $this->assertTrue($folio->entries()->where('category', 'service')->where('amount', '200000.00')->exists());
-        $this->assertTrue($folio->entries()->where('category', TaxCategory::HOTEL)->where('amount', '220000.00')->exists());
+        $this->assertTrue($folio->entries()->where('category', 'service')->where('amount', '100000.00')->exists());
+        $this->assertTrue($folio->entries()->where('category', TaxCategory::HOTEL)->where('amount', '110000.00')->exists());
     }
 }
