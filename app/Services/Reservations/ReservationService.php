@@ -137,9 +137,7 @@ class ReservationService
             return $calendarRate;
         }
 
-        $discounted = round((float) $calendarRate * (100 - (float) $discountPercent) / 100, 2);
-
-        return number_format($discounted, 2, '.', '');
+        return $this->seasonalRates->discounted($calendarRate, $discountPercent);
     }
 
     /**

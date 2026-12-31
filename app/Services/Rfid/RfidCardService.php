@@ -306,13 +306,16 @@ class RfidCardService
     /**
      * Menandai kartu aktif milik reservasi sebagai kedaluwarsa. Penandaan ini hanya berlaku di basis data;
      * kunci fisik yang tidak mendukung pencabutan jarak jauh tetap memerlukan prosedur vendor.
+     *
+     * @param  list<int>|null  $onlyCardIds  batasi pada kartu tertentu, misalnya kartu lama setelah kartu pengganti terbit
      */
-    public function expireActiveCards(Reservation $reservation, string $reason, string $auditAction): int
+    public function expireActiveCards(Reservation $reservation, string $reason, string $auditAction, ?array $onlyCardIds = null): int
     {
         $cards = RfidCard::query()
             ->with('room')
             ->where('reservation_id', $reservation->id)
             ->where('status', RfidCard::ACTIVE)
+            ->when($onlyCardIds !== null, fn ($query) => $query->whereKey($onlyCardIds))
             ->get();
 
         foreach ($cards as $card) {

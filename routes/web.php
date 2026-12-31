@@ -20,6 +20,7 @@ use App\Http\Controllers\Hms\RfidController;
 use App\Http\Controllers\Hms\RoomController;
 use App\Http\Controllers\Hms\RoomSupplyController;
 use App\Http\Controllers\Hms\SeasonalRateController;
+use App\Http\Controllers\Hms\StayChangeController;
 use App\Http\Controllers\Hms\SupplierController;
 use App\Http\Controllers\Hms\TaxController;
 use App\Http\Controllers\ProfileController;
@@ -85,6 +86,15 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         ->middleware('permission:reservations.manage')->name('reservations.store');
     Route::post('/reservasi/{reservation}/batal', [ReservationController::class, 'cancel'])
         ->middleware('permission:reservations.cancel')->name('reservations.cancel');
+
+    Route::get('/reservasi/{reservation}/ubah', [StayChangeController::class, 'edit'])
+        ->middleware('permission:reservations.manage')->name('reservations.change');
+    Route::put('/reservasi/{reservation}/jadwal', [StayChangeController::class, 'reschedule'])
+        ->middleware('permission:reservations.manage')->name('reservations.reschedule');
+    Route::post('/reservasi/{reservation}/perpanjang', [StayChangeController::class, 'extend'])
+        ->middleware(['permission:frontoffice.checkin', 'throttle:30,1'])->name('reservations.extend');
+    Route::post('/reservasi/{reservation}/pindah-kamar', [StayChangeController::class, 'moveRoom'])
+        ->middleware(['permission:reservations.manage', 'throttle:30,1'])->name('reservations.move');
 
     Route::post('/reservasi/{reservation}/check-in', [FrontOfficeController::class, 'checkIn'])
         ->middleware(['permission:frontoffice.checkin', 'throttle:30,1'])->name('reservations.checkin');

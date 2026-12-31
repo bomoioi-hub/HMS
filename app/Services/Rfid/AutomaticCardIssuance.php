@@ -7,6 +7,7 @@ use App\Models\HardwareDevice;
 use App\Models\Reservation;
 use App\Models\RfidCardIssuance;
 use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * Menerbitkan kartu secara otomatis setelah check-in. Tahap ini hanya memakai encoder simulasi.
@@ -21,6 +22,35 @@ class AutomaticCardIssuance
      * @return array{issued: bool, message: string}
      */
     public function issueAfterCheckIn(Reservation $reservation, User $actor): array
+    {
+        return $this->issue($reservation, $actor, 'auto-checkin-'.$reservation->id);
+    }
+
+    /**
+     * Mengganti kartu setelah masa menginap atau kamar berubah. Kartu lama baru ditandai kedaluwarsa
+     * setelah kartu pengganti terbit, sehingga tamu tidak kehilangan akses jika penerbitan gagal.
+     *
+     * @param  list<int>  $previousCardIds
+     * @return array{issued: bool, message: string}
+     */
+    public function replaceAfterStayChange(Reservation $reservation, User $actor, array $previousCardIds): array
+    {
+        $result = $this->issue($reservation, $actor, 'auto-stay-'.$reservation->id.'-'.Str::uuid());
+
+        if ($result['issued']) {
+            $this->cards->expireActiveCards(
+                $reservation,
+                'Diganti kartu baru karena perubahan menginap.',
+                'rfid.card_expired_on_stay_change',
+                $previousCardIds,
+            );
+        }
+
+        return $result;
+    }
+
+    /** @return array{issued: bool, message: string} */
+    private function issue(Reservation $reservation, User $actor, string $idempotencyKey): array
     {
         if (! $actor->can('rfid.issue')) {
             return $this->manual('Anda tidak berwenang menerbitkan kartu.');
@@ -42,7 +72,7 @@ class AutomaticCardIssuance
                 $reservation,
                 $encoder,
                 $actor,
-                'auto-checkin-'.$reservation->id,
+                $idempotencyKey,
             );
         } catch (BusinessRuleException $e) {
             return $this->manual($e->getMessage());

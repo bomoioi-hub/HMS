@@ -51,6 +51,11 @@
                         <td class="px-4 py-3">{{ $statusLabels[$r->status] }}</td>
                         <td class="px-4 py-3 space-y-2">
                             <a href="{{ route('folio.show', $r) }}" class="block text-xs text-[#14304F] underline">Folio</a>
+                            @can('reservations.manage')
+                                @if (in_array($r->status, \App\Models\Reservation::BLOCKING_STATUSES, true))
+                                    <a href="{{ route('reservations.change', $r) }}" class="block text-xs text-[#14304F] underline">Ubah tanggal atau kamar</a>
+                                @endif
+                            @endcan
                             @can('frontoffice.checkin')
                                 @if ($r->status === 'confirmed')
                                     <form method="POST" action="{{ route('reservations.checkin', $r) }}">
