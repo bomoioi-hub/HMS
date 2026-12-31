@@ -30,6 +30,8 @@ class JournalEntry extends Model
 
     public const SOURCE_DEPOSIT_RECLASS = 'deposit_reclass';
 
+    public const SOURCE_CITY_LEDGER_PAYMENT = 'city_ledger_payment';
+
     protected $fillable = [
         'entry_date',
         'description',

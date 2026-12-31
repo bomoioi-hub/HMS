@@ -14,7 +14,7 @@
         <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs uppercase tracking-wide text-slate-500">Tamu</p>
             <p class="mt-2 text-lg font-medium text-slate-800">{{ $reservation->guest->full_name }}</p>
-            <p class="text-xs text-slate-500">{{ $reservation->guest->is_vip ? 'Tamu VIP' : 'Tamu reguler' }}</p>
+            <p class="text-xs text-slate-500">{{ $reservation->guest->is_vip ? 'Tamu VIP' : 'Tamu reguler' }}{{ $reservation->company ? ' · '.$reservation->company->name : '' }}</p>
         </div>
         <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs uppercase tracking-wide text-slate-500">Kamar</p>
@@ -59,7 +59,7 @@
                         <td class="px-4 py-3 text-xs">{{ $entry->created_at->timezone('Asia/Jakarta')->format('d-m-Y H:i') }}</td>
                         <td class="px-4 py-3">
                             {{ $typeLabels[$entry->type] ?? $entry->type }}
-                            @if ($entry->payment_method) <span class="text-xs text-slate-500">· {{ strtoupper($entry->payment_method) }}</span> @endif
+                            @if ($entry->payment_method) <span class="text-xs text-slate-500">· {{ strtoupper(str_replace('_', ' ', $entry->payment_method)) }}</span> @endif
                         </td>
                         <td class="px-4 py-3">
                             {{ $entry->description }}
@@ -131,6 +131,22 @@
                     <input type="number" name="amount" min="1" step="1" required placeholder="Nominal (Rp)" class="w-full rounded-lg border-slate-300 text-sm">
                     <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800">Kembalikan Deposit</button>
                 </form>
+
+                @if ($owed > 0 && $companies->isNotEmpty())
+                    <form method="POST" action="{{ route('city-ledger.transfer', $reservation) }}" class="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                        @csrf
+                        <h2 class="text-sm font-semibold text-slate-700">Alihkan ke City Ledger</h2>
+                        <select name="company_id" required class="w-full rounded-lg border-slate-300 text-sm">
+                            <option value="">— pilih perusahaan atau agen —</option>
+                            @foreach ($companies as $company)
+                                <option value="{{ $company->id }}" @selected(old('company_id', $reservation->company_id) == $company->id)>{{ $company->name }}</option>
+                            @endforeach
+                        </select>
+                        <input type="number" name="amount" min="0.01" max="{{ $balance }}" step="0.01" value="{{ $balance }}" required class="w-full rounded-lg border-slate-300 text-sm">
+                        <p class="text-xs text-slate-500">Perusahaan menanggung tagihan ini sesuai jangka waktu kreditnya. Pengalihan ditolak jika melewati batas kredit.</p>
+                        <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white hover:bg-slate-800">Alihkan Tagihan</button>
+                    </form>
+                @endif
             </section>
         @endif
     @endcan

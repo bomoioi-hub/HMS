@@ -83,6 +83,15 @@
                 @endforeach
             </select>
         </label>
+        <label class="block">
+            <span class="text-sm font-medium text-slate-700">Perusahaan atau agen <span class="text-xs text-slate-500">(opsional, untuk tagihan city ledger)</span></span>
+            <select name="company_id" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
+                <option value="">— tamu membayar sendiri —</option>
+                @foreach ($companies as $company)
+                    <option value="{{ $company->id }}" @selected(old('company_id') == $company->id)>{{ $company->name }}</option>
+                @endforeach
+            </select>
+        </label>
         @can('rates.manage')
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">Diskon kamar (%) <span class="text-xs text-slate-500">(maksimal 50, hanya Hotel Manager)</span></span>

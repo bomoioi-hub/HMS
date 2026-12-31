@@ -56,6 +56,9 @@
                 <a href="{{ route('suppliers.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('suppliers.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Pemasok & Utang</a>
                 <a href="{{ route('purchase-orders.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('purchase-orders.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Pesanan Pembelian</a>
             @endcan
+            @can('cityledger.view')
+                <a href="{{ route('city-ledger.index') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('city-ledger.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">City Ledger</a>
+            @endcan
             @can('accounting.view')
                 <a href="{{ route('accounting.journal') }}" class="block rounded-md px-3 py-1.5 text-[13px] hover:bg-slate-100 hover:text-slate-900 {{ request()->routeIs('accounting.*') ? 'bg-slate-100 font-medium text-[#14304F]' : '' }}">Pembukuan</a>
             @endcan

@@ -37,6 +37,7 @@ class Reservation extends Model
     protected $fillable = [
         'code',
         'guest_id',
+        'company_id',
         'room_type_id',
         'room_id',
         'check_in_date',
@@ -71,6 +72,11 @@ class Reservation extends Model
     public function guest(): BelongsTo
     {
         return $this->belongsTo(Guest::class);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
     }
 
     public function roomType(): BelongsTo

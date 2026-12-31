@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hms;
 
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\Guest;
 use App\Models\Reservation;
 use App\Models\Room;
@@ -14,6 +15,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 class ReservationController extends Controller
 {
@@ -67,6 +69,7 @@ class ReservationController extends Controller
 
         return view('hms.reservations.create', [
             'guests' => Guest::orderBy('full_name')->get(['id', 'full_name']),
+            'companies' => Company::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'roomTypes' => RoomType::where('is_active', true)->orderBy('name')->get(),
             'rooms' => Room::where('is_active', true)->orderBy('number')->get(['id', 'number', 'room_type_id', 'status']),
             'availabilityByType' => $availabilityByType,
@@ -79,6 +82,7 @@ class ReservationController extends Controller
     {
         $validated = $request->validate([
             'guest_id' => ['required', 'integer', 'exists:guests,id'],
+            'company_id' => ['nullable', 'integer', Rule::exists('companies', 'id')->where('is_active', true)],
             'room_type_id' => ['nullable', 'integer', 'exists:room_types,id'],
             'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
             'check_in_date' => ['required', 'date', 'after_or_equal:'.Carbon::now('Asia/Jakarta')->toDateString()],

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Hms;
 
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
 use App\Services\Folio\FolioService;
@@ -15,7 +16,7 @@ class FolioController extends Controller
 {
     public function show(Reservation $reservation, FolioService $folios): View
     {
-        $reservation->load(['guest', 'room.roomType']);
+        $reservation->load(['guest', 'company', 'room.roomType']);
         $folio = $folios->openFor($reservation);
         $folio->load('entries.reversal');
 
@@ -23,6 +24,7 @@ class FolioController extends Controller
             'reservation' => $reservation,
             'folio' => $folio,
             'balance' => $folio->balance(),
+            'companies' => Company::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'typeLabels' => FolioEntry::TYPE_LABELS,
             'chargeCategories' => FolioService::CHARGE_CATEGORIES,
         ]);

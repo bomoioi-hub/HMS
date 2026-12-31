@@ -3,6 +3,7 @@
 namespace App\Services\Folio;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\CityLedgerInvoice;
 use App\Models\Folio;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
@@ -121,6 +122,10 @@ class FolioService
                 throw new BusinessRuleException('Sebagian deposit sudah dikembalikan. Balikkan pengembaliannya terlebih dahulu.');
             }
 
+            if ($entry->payment_method === FolioEntry::METHOD_CITY_LEDGER) {
+                $this->voidCityLedgerInvoice($entry);
+            }
+
             $reversal = FolioEntry::create([
                 'folio_id' => $folio->id,
                 'type' => $reversalType,
@@ -141,6 +146,19 @@ class FolioService
 
             return $reversal;
         });
+    }
+
+    /** Pembalikan pengalihan ke city ledger membatalkan tagihannya, selama belum ada pembayaran dari perusahaan. */
+    private function voidCityLedgerInvoice(FolioEntry $entry): void
+    {
+        $invoice = CityLedgerInvoice::where('folio_entry_id', $entry->id)->lockForUpdate()->firstOrFail();
+
+        if ($invoice->payments()->exists()) {
+            throw new BusinessRuleException('Tagihan '.$invoice->number.' sudah menerima pembayaran, sehingga pengalihannya tidak dapat dibalik.');
+        }
+
+        $invoice->update(['voided_at' => now()]);
+        $this->audit->log('city_ledger.voided', $invoice, ['amount' => $invoice->amount]);
     }
 
     /**

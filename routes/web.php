@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Hms\AccountingController;
+use App\Http\Controllers\Hms\CityLedgerController;
 use App\Http\Controllers\Hms\DashboardController;
 use App\Http\Controllers\Hms\FolioController;
 use App\Http\Controllers\Hms\FrontOfficeController;
@@ -194,6 +195,20 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::post('/{supplier}/bayar', [SupplierController::class, 'pay'])
             ->middleware(['permission:suppliers.pay', 'throttle:30,1'])->name('pay');
     });
+
+    Route::prefix('city-ledger')->name('city-ledger.')->middleware('permission:cityledger.view')->group(function () {
+        Route::get('/', [CityLedgerController::class, 'index'])->name('index');
+        Route::get('/perusahaan/{company}', [CityLedgerController::class, 'show'])->name('show');
+        Route::post('/perusahaan', [CityLedgerController::class, 'store'])
+            ->middleware('permission:cityledger.manage')->name('store');
+        Route::put('/perusahaan/{company}', [CityLedgerController::class, 'update'])
+            ->middleware('permission:cityledger.manage')->name('update');
+        Route::post('/tagihan/{invoice}/bayar', [CityLedgerController::class, 'pay'])
+            ->middleware(['permission:cityledger.receive', 'throttle:30,1'])->name('pay');
+    });
+    // Pengalihan adalah pelunasan folio oleh front office, sehingga mengikuti izin folio dan dibatasi oleh batas kredit.
+    Route::post('/reservasi/{reservation}/folio/city-ledger', [CityLedgerController::class, 'transfer'])
+        ->middleware(['permission:folio.post', 'throttle:30,1'])->name('city-ledger.transfer');
 
     Route::prefix('pembukuan')->name('accounting.')->middleware('permission:accounting.view')->group(function () {
         Route::get('/jurnal', [AccountingController::class, 'journal'])->name('journal');
